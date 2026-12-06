@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ride-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ride123456
+      MYSQL_DATABASE: ride_platform
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-allowed-packet=64M
+    volumes:
+      - ride_mysql_data:/var/lib/mysql
+      # 首次初始化时创建问数只读账号 nl2sql_ro
+      - ./scripts/mysql-init.sql:/docker-entrypoint-initdb.d/99-grants.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pride123456"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  ride_mysql_data:

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>质量值班简报 · 2026-10-11</title>
+<style>
+:root{--bg:#0b0f14;--surface:#121820;--surface2:#1a2230;--border:#243040;
+--text:#e6edf3;--muted:#8b98a9;--brand:#3ddc97;--amber:#f0b429;--red:#ff6b6b;--blue:#4aa8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{margin:0 0 6px;font-size:24px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;padding:14px 18px;min-width:150px}
+.kpi .v{font-size:22px;font-weight:700;color:var(--brand)}
+.kpi .k{color:var(--muted);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.num{text-align:right}
+.pill-block{color:var(--red);border:1px solid var(--red);border-radius:999px;padding:1px 8px;font-size:11px}
+.pill-warn{color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:1px 8px;font-size:11px}
+.footer{color:var(--muted);font-size:12px;margin-top:24px}
+a{color:var(--blue);text-decoration:none}
+</style></head><body><main>
+<h1>质量值班简报</h1>
+<div class="sub">2026-10-11 · 生成于 2026-12-05T23:25:38
+ · <a href="latest.html">返回数据看板</a></div>
+<div class="kpis">
+  <div class="kpi"><div class="v">27</div><div class="k">检查规则</div></div>
+  <div class="kpi"><div class="v">100.0%</div><div class="k">通过率</div></div>
+  <div class="kpi"><div class="v" style="color:var(--red)">0</div>
+    <div class="k">新增异常</div></div>
+  <div class="kpi"><div class="v" style="color:var(--amber)">1</div>
+    <div class="k">已知基线</div></div>
+</div>
+<section class="card"><h3>值班结论</h3><p>2026-10-11 真实数据质量巡检通过：27 条检查规则全部通过，1 条已知基线（不计入失败）。</p></section>
+<section class="card"><h3>新增异常与处置建议</h3>
+<table><thead><tr><th>级别</th><th>表</th><th>规则</th><th class="num">指标值</th>
+<th>归属批次</th><th>建议</th></tr></thead>
+<tbody><tr><td colspan="6">没有新增异常</td></tr></tbody></table></section>
+<section class="card"><h3>已知基线（不计入失败）</h3>
+<p style="color:var(--muted);font-size:12px;margin:0 0 6px">
+多批次等源结构特征，下游按批次汇总已兼容，不再计入失败率。</p>
+<table><thead><tr><th>级别</th><th>表</th><th>规则</th><th class="num">指标值</th>
+<th>说明</th></tr></thead>
+<tbody><tr><td><span class=pill-warn>基线</span></td><td class='mono'>dwd_bill_recon</td><td class='mono'>BILL_DUP_BATCH</td><td class='num'>40.0</td><td>常态记录，不计入失败</td></tr></tbody></table></section>
+<section class="card"><h3>近 7 天趋势</h3>
+<table><thead><tr><th>日期</th><th class="num">新增失败</th><th class="num">block</th>
+<th class="num">已知基线</th></tr></thead>
+<tbody><tr><td class='mono'>2026-10-11</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-10</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-09</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-08</td><td class='num'>5</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-07</td><td class='num'>3</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-06</td><td class='num'>4</td><td class='num'>0</td><td class='num'>1</td></tr><tr><td class='mono'>2026-10-05</td><td class='num'>5</td><td class='num'>0</td><td class='num'>1</td></tr></tbody></table></section>
+<div class="footer">分析模型：规则降级</div>
+</main></body></html>

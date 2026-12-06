@@ -1,0 +1,116 @@
+{
+  "dt": "2026-10-11",
+  "generated_at": "2026-12-05T23:25:38",
+  "summary": {
+    "rules": 27,
+    "passed": 27,
+    "failed": 0,
+    "block_failed": 0,
+    "warn_failed": 0,
+    "new_failures": 0,
+    "baseline_failures": 1,
+    "pass_rate": 1.0
+  },
+  "failed_tables": [],
+  "alerts": [],
+  "baseline": [
+    {
+      "level": "info",
+      "table": "dwd_bill_recon",
+      "rule": "BILL_DUP_BATCH",
+      "value": 40.0,
+      "detail": "同品牌同城同日多批次（增量+非增量，属源结构，仅记录）",
+      "owner_job": "real_dwd_build_dt",
+      "suggestion": "多批次属源结构（增量+非增量），按批次 SUM 已兼容，作为已知基线记录",
+      "reason": "常态记录，不计入失败"
+    }
+  ],
+  "trend": [
+    {
+      "dt": "2026-10-11",
+      "failed": 0,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-10",
+      "failed": 0,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-09",
+      "failed": 0,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-08",
+      "failed": 5,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-07",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-06",
+      "failed": 4,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-05",
+      "failed": 5,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-04",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-03",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-02",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-10-01",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-09-30",
+      "failed": 5,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-09-29",
+      "failed": 3,
+      "block_failed": 0,
+      "baseline_failed": 1
+    },
+    {
+      "dt": "2026-09-28",
+      "failed": 4,
+      "block_failed": 0,
+      "baseline_failed": 1
+    }
+  ],
+  "brief": "2026-10-11 真实数据质量巡检通过：27 条检查规则全部通过，1 条已知基线（不计入失败）。",
+  "report_path": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/ride-data-platform/dashboard/reports/quality_brief_2026-10-11.html"
+}
