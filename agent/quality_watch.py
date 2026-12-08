@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from pipeline.db import connect
@@ -114,15 +114,20 @@ def _load(conn, dt: str):
 def _history(conn, target: str, days: int = 30) -> dict[str, dict]:
     """近 N 天各规则的失败频率与峰值，用于区分常态基线和新增异常。"""
     placeholders = ",".join("?" * len(REAL_DQ_TABLES))
+    # 起始日期在 Python 侧算好再绑定，避免 SQLite 的 date(?, '-N day') 写法在 MySQL 上不兼容
+    try:
+        start = (datetime.strptime(target, "%Y-%m-%d") - timedelta(days=days)).strftime("%Y-%m-%d")
+    except ValueError:
+        start = target
     rows = conn.execute(
         f"""SELECT rule_code, COUNT(*) AS days,
                    SUM(CASE WHEN passed = 0 THEN 1 ELSE 0 END) AS failed_days,
                    MAX(CASE WHEN passed = 0 THEN metric_value END) AS max_value
             FROM meta_dq_result
             WHERE table_name IN ({placeholders})
-              AND dt <= ? AND dt >= date(?, ?)
+              AND dt <= ? AND dt >= ?
             GROUP BY rule_code""",
-        (*REAL_DQ_TABLES, target, target, f"-{days} day"),
+        (*REAL_DQ_TABLES, target, start),
     )
     return {row["rule_code"]: dict(row) for row in rows}
 
