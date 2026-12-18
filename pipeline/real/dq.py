@@ -285,6 +285,89 @@ DT_RULES = [
             WHERE dt = ? AND is_valid = 1 AND completed_orders = 0 AND gmv > 0
         """,
     },
+    # —— 实物商品运费规则：江浙沪包邮、偏远地区必须收运费 ——
+    {
+        "code": "GOODS_FREE_ZONE_FREIGHT",
+        "table": "dwd_goods_order",
+        "severity": "block",
+        "desc": "江浙沪包邮区实物订单出现运费",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_goods_order
+            WHERE dt = ? AND freight_zone = 'free' AND ABS(COALESCE(freight_amount, 0)) > 0.001
+        """,
+    },
+    {
+        "code": "GOODS_REMOTE_NO_FREIGHT",
+        "table": "dwd_goods_order",
+        "severity": "block",
+        "desc": "偏远地区实物订单运费为 0",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_goods_order
+            WHERE dt = ? AND freight_zone = 'remote' AND COALESCE(freight_amount, 0) <= 0
+        """,
+    },
+    {
+        "code": "GOODS_MISSING_LOGISTICS",
+        "table": "dwd_goods_order",
+        "severity": "block",
+        "desc": "已发货实物订单缺少物流单号",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_goods_order
+            WHERE dt = ? AND order_status IN ('shipped', 'completed')
+              AND (logistics_no IS NULL OR logistics_no = '')
+        """,
+    },
+    {
+        "code": "GOODS_VIRTUAL_ITEM",
+        "table": "dwd_goods_order",
+        "severity": "block",
+        "desc": "虚拟权益商品混入实物订单表（应只出现在卡券链路）",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_goods_order
+            WHERE dt = ? AND (category IS NULL OR category <> 'physical')
+        """,
+    },
+    {
+        "code": "GOODS_BAD_AMOUNT",
+        "table": "dwd_goods_order",
+        "severity": "block",
+        "desc": "实物订单金额或数量异常（负数 / 数量为 0）",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_goods_order
+            WHERE dt = ? AND is_valid = 0 AND invalid_reason IN ('NEG_AMOUNT', 'BAD_QTY')
+        """,
+    },
+    # —— 权益卡：核销后不可退款 ——
+    {
+        "code": "REFUND_CARD_REDEEMED",
+        "table": "dwd_card_refund",
+        "severity": "block",
+        "desc": "已核销权益卡仍被通过退款（违反「核销后不可退」）",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_card_refund
+            WHERE dt = ? AND status = 'approved' AND COALESCE(redeem_orders, 0) > 0
+        """,
+    },
+    {
+        "code": "REFUND_GT_BUY",
+        "table": "dwd_card_refund",
+        "severity": "block",
+        "desc": "退款金额超过购卡金额",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_card_refund
+            WHERE dt = ? AND COALESCE(refund_amount, 0) > COALESCE(buy_amount, 0) + 0.001
+        """,
+    },
+    {
+        "code": "REFUND_BAD_STATUS",
+        "table": "dwd_card_refund",
+        "severity": "warn",
+        "desc": "退款申请状态不在 approved/rejected 内",
+        "sql": """
+            SELECT COUNT(*) FROM dwd_card_refund
+            WHERE dt = ? AND invalid_reason = 'BAD_STATUS'
+        """,
+    },
 ]
 
 
@@ -334,7 +417,7 @@ REAL_TABLES = (
     "dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
     "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
     "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
-    "dwd_driver_assessment",
+    "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund",
 )
 
 
@@ -512,4 +595,64 @@ def reconcile(conn, verbose: bool = True) -> bool:
         ):
             print(f"  {r['ym']} 卖卡收入 {r['rev']:,.2f} vs 卡券分天 {r['coupon_rev']:,.2f}；"
                   f"核销单 {r['rev_orders']:,.0f} vs {r['coupon_orders']:,.0f}（口径不同，仅参考）")
+    # 实物商品：DWS 汇总 vs ODS 明细（成交口径剔除取消单）
+    goods = conn.execute(
+        """
+        SELECT d.dt,
+               ROUND(SUM(d.gmv), 2) AS dws_gmv,
+               ROUND(SUM(d.freight_amount), 2) AS dws_freight,
+               (SELECT ROUND(SUM(goods_amount + freight_amount), 2) FROM ods_goods_order o
+                 WHERE o.dt = d.dt AND order_status <> 'cancelled') AS ods_gmv,
+               (SELECT ROUND(SUM(freight_amount), 2) FROM ods_goods_order o
+                 WHERE o.dt = d.dt AND order_status <> 'cancelled') AS ods_freight
+        FROM dws_goods_city_day d GROUP BY d.dt ORDER BY d.dt
+        """
+    ).fetchall()
+    goods_bad = [
+        r for r in goods
+        if abs((r["dws_gmv"] or 0) - (r["ods_gmv"] or 0)) >= 0.01
+        or abs((r["dws_freight"] or 0) - (r["ods_freight"] or 0)) >= 0.01
+    ]
+    bad += len(goods_bad)
+    if verbose:
+        print(f"  实物商品 DWS↔ODS 逐日对账: {len(goods)} 天, 不一致 {len(goods_bad)} 天")
+    for r in goods_bad[:3]:
+        print(f"      !! {r['dt']} GMV {r['dws_gmv']}/{r['ods_gmv']}，"
+              f"运费 {r['dws_freight']}/{r['ods_freight']}")
+
+    # 权益卡退款：DWS vs ODS（只比通过单，拒绝单不计入退款金额）
+    refunds = conn.execute(
+        """
+        SELECT d.dt,
+               SUM(d.approved_cnt) AS dws_cnt,
+               ROUND(SUM(d.refund_amount), 2) AS dws_amount,
+               (SELECT COUNT(*) FROM ods_card_refund o
+                 WHERE o.dt = d.dt AND o.status = 'approved') AS ods_cnt,
+               (SELECT ROUND(SUM(refund_amount), 2) FROM ods_card_refund o
+                 WHERE o.dt = d.dt AND o.status = 'approved') AS ods_amount
+        FROM dws_card_refund_city_day d
+        GROUP BY d.dt ORDER BY d.dt
+        """
+    ).fetchall()
+    refund_bad = [
+        r for r in refunds
+        if abs((r["dws_cnt"] or 0) - (r["ods_cnt"] or 0)) > 0.01
+        or abs((r["dws_amount"] or 0) - (r["ods_amount"] or 0)) >= 0.01
+    ]
+    bad += len(refund_bad)
+    if verbose:
+        print(f"  权益卡退款 DWS↔ODS 逐日对账: {len(refunds)} 天, 不一致 {len(refund_bad)} 天")
+
+    # 品类占比：实物 + 虚拟的 mall_gmv 必须等于当日各品类 GMV 之和
+    mall = conn.execute(
+        """
+        SELECT dt, brand, city_name, ROUND(SUM(gmv), 2) AS sum_gmv, MAX(mall_gmv) AS mall_gmv
+        FROM ads_mall_category_day GROUP BY dt, brand, city_name
+        """
+    ).fetchall()
+    mall_bad = [r for r in mall if abs((r["sum_gmv"] or 0) - (r["mall_gmv"] or 0)) >= 0.01]
+    bad += len(mall_bad)
+    if verbose:
+        print(f"  品类GMV占比 恒等式校验: {len(mall):,} 个城市日, 不一致 {len(mall_bad)} 个")
+
     return bad == 0

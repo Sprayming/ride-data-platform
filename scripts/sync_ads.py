@@ -1,4 +1,4 @@
-"""把真实 ADS 指标映射成 ride-nl2sql-java 需要的三张宽表并同步。
+"""把真实 ADS 指标映射成 ecom-nl2sql-java 需要的三张宽表并同步。
 
 真实 ADS 的字段与问数项目的历史语义模型不同（表名、完成单字段、券口径），
 这里先在中台库里重建适配表，再整体拷到目标库，保证问数侧字段稳定。
@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 from pipeline.mysql_compat import connect_mysql, mysql_config_from_env, to_mysql_ddl
 
 SOURCE = ROOT / "data" / "ride_platform.db"
-DEFAULT_TARGET = ROOT.parent / "ride-nl2sql-java" / "data" / "ride_hailing.db"
+DEFAULT_TARGET = ROOT.parent / "ecom-nl2sql-java" / "data" / "ride_hailing.db"
 
 TABLES = [
     "ads_city_day_metric",
@@ -234,7 +234,7 @@ def sync_mysql() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="同步真实 ADS 宽表到 ride-nl2sql-java")
+    parser = argparse.ArgumentParser(description="同步真实 ADS 宽表到 ecom-nl2sql-java")
     parser.add_argument("--target", default=str(DEFAULT_TARGET))
     parser.add_argument("--mysql", action="store_true", help="同步到 RIDE_DB_URL 指向的 MySQL")
     args = parser.parse_args()

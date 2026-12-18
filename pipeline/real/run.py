@@ -35,7 +35,11 @@ def _stats(conn) -> None:
         "dws_driver_assessment_city_day",
         "ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
         "ads_coupon_driver_day", "ads_marketing_city_day", "ads_card_revenue_city_day",
-        "ads_driver_day",
+        "ads_driver_day", "ads_goods_city_day", "ads_card_refund_city_day",
+        "ads_mall_category_day",
+        "dim_product", "ods_goods_order", "ods_card_refund",
+        "dwd_goods_order", "dwd_card_refund", "dws_goods_city_day",
+        "dws_card_refund_city_day",
     ]
     for t in tables:
         n = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
@@ -83,6 +87,11 @@ def main() -> None:
     p_g.add_argument("--no-build", action="store_true", help="只写 ODS，不跑 DWD/DWS/ADS")
 
     sub.add_parser("reconcile", help="ODS/DWS/ADS 三层对账")
+
+    p_gg = sub.add_parser("gen-goods", help="生成司机商城实物订单与权益卡退款申请")
+    p_gg.add_argument("--start", help="起始日期 YYYY-MM-DD")
+    p_gg.add_argument("--end", help="结束日期 YYYY-MM-DD")
+    p_gg.add_argument("--no-build", action="store_true", help="只写 ODS，不跑 DWD/DWS/ADS")
     sub.add_parser("lineage", help="登记并查看真实链路血缘")
     sub.add_parser("stats", help="查看各层行数与日期范围")
 
@@ -156,6 +165,25 @@ def main() -> None:
             if not args.no_build:
                 for i, dt in enumerate(res["dates"], 1):
                     counts = etl.run_dt(conn, dt)
+                    ok = dq.check_dt(conn, dt)
+                    print(f"  [{i}/{len(res['dates'])}] {dt}  DWD {counts['dwd']:>6,}  "
+                          f"DWS {counts['dws']:>5,}  ADS {counts['ads']:>5,}  "
+                          f"{'质量通过' if ok else '质量阻断'}")
+                    if not ok:
+                        raise SystemExit(f"{dt} 质量门禁阻断")
+
+        elif args.command == "gen-goods":
+            from . import goods_gen
+
+            res = goods_gen.generate(conn, start=args.start, end=args.end)
+            zones = " / ".join(f"{k}:{v:,}" for k, v in sorted(res["zones"].items()))
+            print(f"  商品维表 {res['products']:,} 个 SKU")
+            print(f"  覆盖 {res['city_days']:,} 个城市日，{len(res['dates'])} 天")
+            print(f"  实物订单 {res['goods_orders']:,} 笔（{zones}）")
+            print(f"  权益卡退款申请 {res['card_refunds']:,} 笔，通过 {res['approved']:,} 笔")
+            if not args.no_build:
+                for i, dt in enumerate(res["dates"], 1):
+                    counts = etl.run_goods_dt(conn, dt)
                     ok = dq.check_dt(conn, dt)
                     print(f"  [{i}/{len(res['dates'])}] {dt}  DWD {counts['dwd']:>6,}  "
                           f"DWS {counts['dws']:>5,}  ADS {counts['ads']:>5,}  "

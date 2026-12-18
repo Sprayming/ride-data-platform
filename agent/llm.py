@@ -24,7 +24,7 @@ def _load_env() -> None:
     candidates = [
         os.getenv("AGENT_COURSE_ENV"),
         str(ROOT / "course.env"),
-        str(ROOT.parent / "driver-coupon-refund-agent" / "course.env"),
+        str(ROOT.parent / "ecom-after-sale-agent" / "course.env"),
     ]
     for raw in candidates:
         if not raw:

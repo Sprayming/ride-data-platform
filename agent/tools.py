@@ -67,7 +67,7 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             "metric": "指标 id",
             "start": "YYYY-MM-DD，可选",
             "end": "YYYY-MM-DD，可选",
-            "group_by": "day/month/city，可选",
+            "group_by": "day/month/city/brand/category/sub_category/freight_zone，可选",
         },
     },
     "get_watermark": {

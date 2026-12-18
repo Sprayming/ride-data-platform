@@ -55,6 +55,16 @@ EDGES: list[tuple[str, str, str, str]] = [
     (JOB_ADS, "dws_card_revenue_city_day", "ads_card_revenue_city_day", "卖卡收入指标宽表"),
     # 司机日事实在真实链路里从 DWD 直出（ads_driver_day），不经过 DWS。
     (JOB_ADS, "dwd_driver_assessment", "ads_driver_day", "司机日事实（DWD 直出）"),
+    # —— 司机商城：实物商品与权益卡退款 ——
+    (JOB_DWD, "ods_goods_order", "dwd_goods_order", "实物订单清洗 + 运费区/物流单号校验"),
+    (JOB_DWD, "ods_card_refund", "dwd_card_refund", "权益卡退款申请清洗 + 核销校验"),
+    (JOB_DWS, "dwd_goods_order", "dws_goods_city_day", "按品牌×城市×品类×运费区聚合实物订单"),
+    (JOB_DWS, "dwd_card_refund", "dws_card_refund_city_day", "按品牌×城市×日聚合退款申请"),
+    (JOB_ADS, "dws_goods_city_day", "ads_goods_city_day", "实物商品指标宽表（含运费收入）"),
+    (JOB_ADS, "dws_card_refund_city_day", "ads_card_refund_city_day", "权益卡退款指标宽表"),
+    (JOB_ADS, "dws_goods_city_day", "ads_mall_category_day", "商城品类指标：实物商品"),
+    (JOB_ADS, "dws_card_revenue_city_day", "ads_mall_category_day", "商城品类指标：虚拟权益"),
+    (JOB_ADS, "dws_card_refund_city_day", "ads_mall_category_day", "商城品类指标：权益卡退款"),
 ]
 
 

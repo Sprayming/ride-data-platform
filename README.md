@@ -1,4 +1,4 @@
-# 网约车数据中台
+# 网约车电商数据中台
 
 把散落在 9 张运营 Excel 报表里的经营数据，加工成**口径统一、可复算、可追溯**的数据资产，供 NL2SQL 问数、AI Agent 和看板共同消费。
 
@@ -9,9 +9,9 @@
 | 能力 | 实现 |
 |---|---|
 | 四层数仓 | ODS 原样落库 → DWD 清洗收敛 → DWS 主题聚合 → ADS 宽表服务 |
-| 指标口径治理 | `conf/metrics.json` 注册 32 个指标，公式、粒度、责任人、版本全部可查 |
+| 指标口径治理 | `conf/metrics.json` 注册 46 个指标，公式、粒度、责任人、版本全部可查 |
 | 幂等重跑 | 按日期分区覆盖写，任意日期重跑任意次数结果一致 |
-| 质量门禁 | 真实链路 28 条规则码，block / warn 分级，阻断即停下游 |
+| 质量门禁 | 真实链路 36 条规则码，block / warn 分级，阻断即停下游 |
 | 数据血缘 | `meta_lineage_edge` 登记上游表 → 下游表与加工说明 |
 | 指标服务层 | FastAPI 只读 ADS 与元数据表，下游拿不到原始表 |
 
@@ -21,7 +21,7 @@
 数据生产方                数据中台                         数据消费方
                      ┌────────────────────────────┐
 运营 Excel 9 张表 ──▶ │ ODS ──▶ DWD ──▶ DWS ──▶ ADS │ ──▶ 指标 API (8090)
-                     │                            │ ──▶ ride-nl2sql-java
+                     │                            │ ──▶ ecom-nl2sql-java
                      │ 贯穿：质量门禁 · 血缘 ·     │ ──▶ AI Agent
                      │       水位 · 指标注册表      │ ──▶ 质量看板
                      └────────────────────────────┘
@@ -31,10 +31,10 @@
 
 | 层 | 表数 | 职责 | 代表表 |
 |---|---|---|---|
-| ODS | 10 | 原样落库 + 装载批次，不做去重/清洗 | `ods_fin_completion`、`ods_coupon_day`、`ods_bill_recon` |
-| DWD | 10 | 收敛清洗、补维度、枚举校验 | `dwd_fin_completion`、`dwd_order_funnel` |
-| DWS | 10 | 按城市 × 日聚合，不写口径解释 | `dws_fin_city_day`、`dws_coupon_city_day` |
-| ADS | 7 | 指标宽表，直接服务查询 | `ads_city_day`、`ads_bill_city_day`、`ads_driver_day` |
+| ODS | 12 | 原样落库 + 装载批次，不做去重/清洗 | `ods_fin_completion`、`ods_coupon_day`、`ods_goods_order` |
+| DWD | 12 | 收敛清洗、补维度、枚举校验 | `dwd_fin_completion`、`dwd_goods_order`、`dwd_card_refund` |
+| DWS | 12 | 按城市 × 日聚合，不写口径解释 | `dws_fin_city_day`、`dws_goods_city_day` |
+| ADS | 10 | 指标宽表，直接服务查询 | `ads_city_day`、`ads_goods_city_day`、`ads_mall_category_day` |
 | meta | 5 | 跑批、水位、质量结果、血缘、指标定义 | `meta_metric_def`、`meta_job_run`、`meta_dq_result` |
 
 **ADS 为什么用宽表而不是长表**：长表（指标一行一条）扩展性更好，但 NL2SQL 生成 SQL 时要先 pivot，模型很容易写错。宽表牺牲扩展性换查询稳定性——问数侧只需 `SELECT gmv FROM ads_city_day WHERE ...`。这是服务层优先的取舍。
@@ -59,7 +59,7 @@
 }
 ```
 
-32 个指标覆盖 6 个主题：`city_day`、`bill_day`、`order_day`（含应答后取消率）、`driver_day`、`marketing_day`、`revenue_day`。改口径 = 升版本 + 记变更原因，不直接改公式。
+46 个指标覆盖 9 个主题：`city_day`、`bill_day`、`order_day`（含应答后取消率）、`driver_day`、`marketing_day`、`revenue_day`、`goods_day`（实物商品与运费）、`mall_day`（品类占比）、`refund_day`（权益卡退款）。改口径 = 升版本 + 记变更原因，不直接改公式。
 
 ## 快速开始
 
@@ -78,7 +78,10 @@ python -m pipeline.real.run ingest --excel /path/to/2026版日常数据看板.xl
 # 3. DWD → DWS → ADS，逐日加工并过质量门禁
 python -m pipeline.real.run build
 
-# 4. 三层对账
+# 4. 司机商城实物订单 + 权益卡退款申请（江浙沪包邮 / 核销后不可退）
+python -m pipeline.real.run gen-goods
+
+# 5. 三层对账
 python -m pipeline.real.run reconcile
 ```
 
@@ -98,6 +101,7 @@ python -m pipeline.real.run reconcile
 | `python -m pipeline.real.run lineage` | 登记并查看血缘 |
 | `python -m pipeline.real.run stats` | 各层行数与日期范围 |
 | `python -m pipeline.real.run gen-driver` | 生成司机日事实（考核表模板 + 城市日校准） |
+| `python -m pipeline.real.run gen-goods` | 生成司机商城实物订单与权益卡退款申请，并回填 DWD/DWS/ADS |
 
 合成数据链路（`pipeline.run` / `datagen`）保留作回归夹具，含故意注入的脏数据用于验证门禁。
 
@@ -153,10 +157,10 @@ python -m pipeline.real.run stats
 
 ## 下游对接
 
-`scripts/sync_ads.py` 把真实 ADS 映射成 `ride-nl2sql-java` 需要的三张宽表并同步：
+`scripts/sync_ads.py` 把真实 ADS 映射成 `ecom-nl2sql-java` 需要的三张宽表并同步：
 
 ```bash
-python scripts/sync_ads.py                      # 同步到 ride-nl2sql-java/data/ride_hailing.db
+python scripts/sync_ads.py                      # 同步到 ecom-nl2sql-java/data/ride_hailing.db
 python scripts/sync_ads.py --target /path/x.db
 RIDE_DB_URL=mysql://... python scripts/sync_ads.py --mysql
 ```
@@ -192,7 +196,7 @@ RIDE_DB_URL=mysql://... python scripts/sync_ads.py --mysql
 ## 目录结构
 
 ```
-ride-data-platform/
+ecom-data-platform/
 ├── pipeline/
 │   ├── real/              # 真实链路：Excel → ODS → DWD → DWS → ADS
 │   │   ├── source.py      # Excel 读取：表名归一化、按下标取值、表头漂移校验

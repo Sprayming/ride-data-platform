@@ -14,6 +14,7 @@ from . import lineage
 JOB_DWD = "real_dwd_build_dt"
 JOB_DWS = "real_dws_build_dt"
 JOB_ADS = "real_ads_build_dt"
+JOB_GOODS = "real_goods_build_dt"
 
 # ---------------- DWD ----------------
 
@@ -627,12 +628,203 @@ WHERE dt = ? AND is_valid = 1
 """
 
 
+# ---------------- 实物商品 / 权益卡退款 ----------------
+SQL_DWD_GOODS = """
+INSERT INTO dwd_goods_order (
+    src_load_id, order_id, dt, brand, city_name, driver_id, product_id, product_name,
+    category, sub_category, qty, unit_price, goods_amount, freight_amount, freight_zone,
+    receiver_province, receiver_city, logistics_no, order_status, refund_amount,
+    pay_amount, is_valid, invalid_reason
+)
+SELECT
+    load_id, order_id, dt, brand, city_name, driver_id, product_id, product_name,
+    category, sub_category, qty, unit_price,
+    COALESCE(goods_amount, 0), COALESCE(freight_amount, 0), freight_zone,
+    receiver_province, receiver_city, logistics_no, order_status,
+    COALESCE(refund_amount, 0),
+    COALESCE(goods_amount, 0) + COALESCE(freight_amount, 0) - COALESCE(refund_amount, 0),
+    CASE WHEN reason IS NULL THEN 1 ELSE 0 END,
+    reason
+FROM (
+    SELECT *,
+        CASE
+            WHEN COALESCE(goods_amount, 0) < 0 OR COALESCE(freight_amount, 0) < 0 THEN 'NEG_AMOUNT'
+            WHEN COALESCE(qty, 0) <= 0 OR COALESCE(unit_price, 0) <= 0 THEN 'BAD_QTY'
+            WHEN category IS NULL OR category <> 'physical' THEN 'VIRTUAL_IN_GOODS'
+            WHEN freight_zone = 'free' AND ABS(COALESCE(freight_amount, 0)) > 0.001 THEN 'FREE_ZONE_SHIPPING_FEE'
+            WHEN freight_zone = 'remote' AND COALESCE(freight_amount, 0) <= 0 THEN 'REMOTE_NO_FREIGHT'
+            WHEN order_status IN ('shipped', 'completed')
+                 AND (logistics_no IS NULL OR logistics_no = '') THEN 'MISSING_LOGISTICS'
+            ELSE NULL
+        END AS reason
+    FROM ods_goods_order
+    WHERE dt = ?
+) AS t
+"""
+
+SQL_DWD_CARD_REFUND = """
+INSERT INTO dwd_card_refund (
+    src_load_id, refund_id, dt, brand, city_name, driver_id, product_id, product_name,
+    buy_amount, redeem_orders, refund_amount, status, reject_reason,
+    applied_at, handled_at, is_valid, invalid_reason
+)
+SELECT
+    load_id, refund_id, dt, brand, city_name, driver_id, product_id, product_name,
+    COALESCE(buy_amount, 0), COALESCE(redeem_orders, 0), COALESCE(refund_amount, 0),
+    status, reject_reason, applied_at, handled_at,
+    CASE WHEN reason IS NULL THEN 1 ELSE 0 END,
+    reason
+FROM (
+    SELECT *,
+        CASE
+            WHEN COALESCE(buy_amount, 0) <= 0 THEN 'BAD_BUY_AMOUNT'
+            WHEN COALESCE(refund_amount, 0) < 0 THEN 'NEG_REFUND'
+            WHEN COALESCE(refund_amount, 0) > COALESCE(buy_amount, 0) THEN 'REFUND_GT_BUY'
+            WHEN status NOT IN ('approved', 'rejected') THEN 'BAD_STATUS'
+            WHEN status = 'approved' AND COALESCE(redeem_orders, 0) > 0
+                 THEN 'REDEEMED_NOT_REFUNDABLE'
+            ELSE NULL
+        END AS reason
+    FROM ods_card_refund
+    WHERE dt = ?
+) AS t
+"""
+
+SQL_DWS_GOODS = """
+INSERT INTO dws_goods_city_day (
+    dt, brand, city_name, category, sub_category, freight_zone,
+    order_cnt, goods_amount, freight_amount, gmv, refund_orders, refund_amount, buyers
+)
+SELECT dt, brand, city_name, category, sub_category, freight_zone,
+       COUNT(*),
+       ROUND(SUM(goods_amount), 2),
+       ROUND(SUM(freight_amount), 2),
+       ROUND(SUM(goods_amount) + SUM(freight_amount), 2),
+       SUM(CASE WHEN order_status = 'refunded' THEN 1 ELSE 0 END),
+       ROUND(SUM(refund_amount), 2),
+       COUNT(DISTINCT driver_id)
+FROM dwd_goods_order
+WHERE dt = ? AND is_valid = 1 AND order_status <> 'cancelled'
+GROUP BY dt, brand, city_name, category, sub_category, freight_zone
+"""
+
+SQL_DWS_CARD_REFUND = """
+INSERT INTO dws_card_refund_city_day (
+    dt, brand, city_name, apply_cnt, approved_cnt, rejected_cnt,
+    rejected_redeem_cnt, apply_amount, refund_amount
+)
+SELECT dt, brand, city_name,
+       COUNT(*),
+       SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END),
+       SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END),
+       SUM(CASE WHEN status = 'rejected' AND redeem_orders > 0 THEN 1 ELSE 0 END),
+       ROUND(SUM(buy_amount), 2),
+       ROUND(SUM(refund_amount), 2)
+FROM dwd_card_refund
+WHERE dt = ? AND is_valid = 1
+GROUP BY dt, brand, city_name
+"""
+
+SQL_ADS_GOODS = """
+INSERT INTO ads_goods_city_day (
+    dt, brand, city_name, category, sub_category, freight_zone,
+    order_cnt, goods_amount, freight_amount, gmv, refund_orders, refund_amount, buyers,
+    avg_order_amount, avg_freight, freight_ratio, refund_rate
+)
+SELECT dt, brand, city_name, category, sub_category, freight_zone,
+       order_cnt, goods_amount, freight_amount, gmv, refund_orders, refund_amount, buyers,
+       CASE WHEN order_cnt > 0 THEN ROUND(gmv * 1.0 / order_cnt, 2) END,
+       CASE WHEN order_cnt > 0 THEN ROUND(freight_amount * 1.0 / order_cnt, 2) END,
+       CASE WHEN gmv > 0 THEN ROUND(freight_amount * 1.0 / gmv, 6) END,
+       CASE WHEN order_cnt > 0 THEN ROUND(refund_orders * 1.0 / order_cnt, 6) END
+FROM dws_goods_city_day
+WHERE dt = ?
+"""
+
+SQL_ADS_CARD_REFUND = """
+INSERT INTO ads_card_refund_city_day (
+    dt, brand, city_name, apply_cnt, approved_cnt, rejected_cnt, rejected_redeem_cnt,
+    apply_amount, refund_amount, approve_rate, redeem_reject_rate
+)
+SELECT dt, brand, city_name, apply_cnt, approved_cnt, rejected_cnt, rejected_redeem_cnt,
+       apply_amount, refund_amount,
+       CASE WHEN apply_cnt > 0 THEN ROUND(approved_cnt * 1.0 / apply_cnt, 6) END,
+       CASE WHEN apply_cnt > 0 THEN ROUND(rejected_redeem_cnt * 1.0 / apply_cnt, 6) END
+FROM dws_card_refund_city_day
+WHERE dt = ?
+"""
+
+SQL_ADS_MALL = """
+INSERT INTO ads_mall_category_day (
+    dt, brand, city_name, category, order_cnt, gmv, freight_income,
+    refund_orders, refund_amount, buyers, mall_gmv
+)
+WITH base AS (
+    SELECT dt, brand, city_name FROM dws_fin_city_day WHERE dt = ?
+    UNION SELECT dt, brand, city_name FROM dws_card_revenue_city_day WHERE dt = ?
+    UNION SELECT dt, brand, city_name FROM dws_goods_city_day WHERE dt = ?
+), goods AS (
+    SELECT dt, brand, city_name,
+           SUM(order_cnt) AS order_cnt,
+           ROUND(SUM(gmv), 2) AS gmv,
+           ROUND(SUM(freight_amount), 2) AS freight_income,
+           SUM(refund_orders) AS refund_orders,
+           ROUND(SUM(refund_amount), 2) AS refund_amount,
+           SUM(buyers) AS buyers
+    FROM dws_goods_city_day
+    WHERE dt = ?
+    GROUP BY dt, brand, city_name
+), card AS (
+    SELECT r.dt, r.brand, r.city_name,
+           ROUND(r.buyers, 0) AS order_cnt,
+           ROUND(r.sale_revenue, 2) AS gmv,
+           0 AS freight_income,
+           COALESCE(f.approved_cnt, 0) AS refund_orders,
+           COALESCE(f.refund_amount, 0) AS refund_amount,
+           ROUND(r.buyers, 0) AS buyers
+    FROM dws_card_revenue_city_day r
+    LEFT JOIN dws_card_refund_city_day f
+           ON f.dt = r.dt AND f.brand = r.brand AND f.city_name = r.city_name
+    WHERE r.dt = ?
+), merged AS (
+    SELECT b.dt, b.brand, b.city_name, 'physical' AS category,
+           COALESCE(g.order_cnt, 0) AS order_cnt,
+           COALESCE(g.gmv, 0) AS gmv,
+           COALESCE(g.freight_income, 0) AS freight_income,
+           COALESCE(g.refund_orders, 0) AS refund_orders,
+           COALESCE(g.refund_amount, 0) AS refund_amount,
+           COALESCE(g.buyers, 0) AS buyers
+    FROM base b
+    LEFT JOIN goods g ON g.dt = b.dt AND g.brand = b.brand AND g.city_name = b.city_name
+    UNION ALL
+    SELECT b.dt, b.brand, b.city_name, 'virtual' AS category,
+           COALESCE(c.order_cnt, 0),
+           COALESCE(c.gmv, 0),
+           0,
+           COALESCE(c.refund_orders, 0),
+           COALESCE(c.refund_amount, 0),
+           COALESCE(c.buyers, 0)
+    FROM base b
+    LEFT JOIN card c ON c.dt = b.dt AND c.brand = b.brand AND c.city_name = b.city_name
+)
+SELECT dt, brand, city_name, category, order_cnt, gmv, freight_income,
+       refund_orders, refund_amount, buyers,
+       ROUND(mall_gmv, 2) AS mall_gmv
+FROM (
+    SELECT dt, brand, city_name, category, order_cnt, gmv, freight_income,
+           refund_orders, refund_amount, buyers,
+           SUM(gmv) OVER (PARTITION BY dt, brand, city_name) AS mall_gmv
+    FROM merged
+) AS t
+"""
+
+
 def run_dwd(conn, dt: str) -> int:
     t0 = time.time()
     for table in ("dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
                   "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
                   "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
-                  "dwd_driver_assessment"):
+                  "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund"):
         conn.execute(f"DELETE FROM {table} WHERE dt = ?", (dt,))
     conn.execute(SQL_DWD_FIN, (dt,))
     conn.execute(SQL_DWD_COUPON, (dt,))
@@ -644,10 +836,12 @@ def run_dwd(conn, dt: str) -> int:
     conn.execute(SQL_DWD_MARKETING, (dt,))
     conn.execute(SQL_DWD_CARD_REV, (dt,))
     conn.execute(SQL_DWD_DRIVER_ASM, (dt,))
+    conn.execute(SQL_DWD_GOODS, (dt,))
+    conn.execute(SQL_DWD_CARD_REFUND, (dt,))
     tables = ("dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
               "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
               "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
-              "dwd_driver_assessment")
+              "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund")
     n = sum(
         conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
         for t in tables
@@ -662,7 +856,8 @@ def run_dws(conn, dt: str) -> int:
     tables = ("dws_fin_city_day", "dws_coupon_city_day", "dws_capacity_city_day",
               "dws_bill_city_day", "dws_order_city_day", "dws_hourly_city_day",
               "dws_coupon_driver_day", "dws_marketing_city_day", "dws_card_revenue_city_day",
-              "dws_driver_assessment_city_day")
+              "dws_driver_assessment_city_day", "dws_goods_city_day",
+              "dws_card_refund_city_day")
     for table in tables:
         conn.execute(f"DELETE FROM {table} WHERE dt = ?", (dt,))
     conn.execute(SQL_DWS_FIN, (dt,))
@@ -675,6 +870,8 @@ def run_dws(conn, dt: str) -> int:
     conn.execute(SQL_DWS_MARKETING, (dt,))
     conn.execute(SQL_DWS_CARD_REV, (dt,))
     conn.execute(SQL_DWS_DRIVER_ASM, (dt,))
+    conn.execute(SQL_DWS_GOODS, (dt,))
+    conn.execute(SQL_DWS_CARD_REFUND, (dt,))
     n = sum(
         conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
         for t in tables
@@ -688,7 +885,9 @@ def run_ads(conn, dt: str) -> int:
     t0 = time.time()
     for table in ("ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
                   "ads_coupon_driver_day", "ads_marketing_city_day",
-                  "ads_card_revenue_city_day", "ads_driver_day"):
+                  "ads_card_revenue_city_day", "ads_driver_day",
+                  "ads_goods_city_day", "ads_card_refund_city_day",
+                  "ads_mall_category_day"):
         conn.execute(f"DELETE FROM {table} WHERE dt = ?", (dt,))
     conn.execute(SQL_ADS_DAY, (dt, dt, dt))
     conn.execute(SQL_ADS_BILL, (dt,))
@@ -697,9 +896,14 @@ def run_ads(conn, dt: str) -> int:
     conn.execute(SQL_ADS_MARKETING, (dt,))
     conn.execute(SQL_ADS_CARD_REV, (dt,))
     conn.execute(SQL_ADS_DRIVER_ASM, (dt,))
+    conn.execute(SQL_ADS_GOODS, (dt,))
+    conn.execute(SQL_ADS_CARD_REFUND, (dt,))
+    conn.execute(SQL_ADS_MALL, (dt, dt, dt, dt, dt))
     tables = ("ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
               "ads_coupon_driver_day", "ads_marketing_city_day",
-              "ads_card_revenue_city_day", "ads_driver_day")
+              "ads_card_revenue_city_day", "ads_driver_day",
+              "ads_goods_city_day", "ads_card_refund_city_day",
+              "ads_mall_category_day")
     n = sum(
         conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
         for t in tables
@@ -707,6 +911,42 @@ def run_ads(conn, dt: str) -> int:
     record_run(conn, JOB_ADS, "ADS", ",".join(tables), dt, "incr", n, n,
                int((time.time() - t0) * 1000))
     return n
+
+
+def run_goods_dt(conn, dt: str) -> dict[str, int]:
+    """只跑实物商品与权益卡退款链路，供造数后快速回填。"""
+    t0 = time.time()
+    dwd_tables = ("dwd_goods_order", "dwd_card_refund")
+    dws_tables = ("dws_goods_city_day", "dws_card_refund_city_day")
+    ads_tables = ("ads_goods_city_day", "ads_card_refund_city_day", "ads_mall_category_day")
+    with conn:
+        for table in (*dwd_tables, *dws_tables, *ads_tables):
+            conn.execute(f"DELETE FROM {table} WHERE dt = ?", (dt,))
+        conn.execute(SQL_DWD_GOODS, (dt,))
+        conn.execute(SQL_DWD_CARD_REFUND, (dt,))
+        conn.execute(SQL_DWS_GOODS, (dt,))
+        conn.execute(SQL_DWS_CARD_REFUND, (dt,))
+        conn.execute(SQL_ADS_GOODS, (dt,))
+        conn.execute(SQL_ADS_CARD_REFUND, (dt,))
+        conn.execute(SQL_ADS_MALL, (dt, dt, dt, dt, dt))
+        counts = {
+            "dwd": sum(
+                conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
+                for t in dwd_tables
+            ),
+            "dws": sum(
+                conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
+                for t in dws_tables
+            ),
+            "ads": sum(
+                conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
+                for t in ads_tables
+            ),
+        }
+        record_run(conn, JOB_GOODS, "ADS", ",".join(ads_tables), dt, "incr",
+                   counts["dwd"], counts["ads"], int((time.time() - t0) * 1000))
+        lineage.register(conn)
+    return counts
 
 
 def run_dt(conn, dt: str) -> dict[str, int]:
@@ -731,6 +971,8 @@ def all_dts(conn) -> list[str]:
         UNION SELECT dt FROM ods_marketing
         UNION SELECT dt FROM ods_card_revenue
         UNION SELECT dt FROM ods_driver_assessment
+        UNION SELECT dt FROM ods_goods_order
+        UNION SELECT dt FROM ods_card_refund
         ORDER BY dt
         """
     ).fetchall()

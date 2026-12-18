@@ -1,4 +1,4 @@
-# 网约车数据中台 · 设计方案
+# 网约车电商数据中台 · 设计方案
 
 > 定位：把「业务库里的原始数据」加工成「口径统一、可复用、可追溯的数据资产」，供 NL2SQL 问数、业务看板、AI Agent 共同消费。
 
@@ -54,7 +54,7 @@
 目录结构：
 
 ```
-ride-data-platform/
+ecom-data-platform/
 ├── DESIGN.md
 ├── datagen/
 │   └── generate.py            # 合成数据生成器（含脏数据注入）
@@ -88,7 +88,7 @@ python -m pipeline.real.run stats
 - SQL 层兼容通过 `pipeline/mysql_compat.py`：占位符转换、SQLite DDL→MySQL DDL、行对象同时支持下标与列名。
 - Agent 事实服务用 `DRIVER_FACT_DB_URL` 指向 MySQL，未设置时读取 SQLite 文件。
 - 当前 MySQL 已迁移 2,116,468 行，284 个日期全量重跑通过，对账 0 差异。
-- 问数服务 `ride-nl2sql-java` 也已切 MySQL：使用只读账号 `nl2sql_ro`（仅 SELECT），
+- 问数服务 `ecom-nl2sql-java` 也已切 MySQL：使用只读账号 `nl2sql_ro`（仅 SELECT），
   三张适配宽表通过 `python scripts/sync_ads.py --mysql` 同步；SQL 编译层用 `SUBSTR` 替代 `strftime`，同时兼容 MySQL 与 SQLite 单测。
 
 ---
@@ -155,7 +155,7 @@ DWS 只做聚合，不写业务口径解释——口径统一放在 ADS + 指标
 
 ## 五、指标口径清单
 
-> 本节是合成链路的第一版 8 个指标（保留作回归用例）。真实业务数据接入后，指标注册表已升级到 `conf/metrics.json` v2，共 32 个指标，覆盖城市日、账单、订单漏斗（含应答后取消率）、司机券、营销、卖卡收入六个主题，口径见第十节。
+> 本节是合成链路的第一版 8 个指标（保留作回归用例）。真实业务数据接入后，指标注册表已升级到 `conf/metrics.json` v2.1，共 46 个指标，覆盖城市日、账单、订单漏斗（含应答后取消率）、司机券、营销、卖卡收入、实物商品、商城品类、权益卡退款九个主题，口径见第十节与第十点五节。
 
 | metric_id | 名称 | 公式 | 口径要点 |
 |---|---|---|---|
@@ -230,8 +230,8 @@ ods → dwd → dws → ads
 服务层只读 ADS 和元数据表，**不直连 ODS/DWD**。下游（NL2SQL、Agent）拿不到原始表，口径不会被绕过。
 
 对接方式：
-- `ride-nl2sql-java`：把 `ads_city_day_metric` / `ads_driver_day_metric` / `ads_coupon_day_metric` 注册进 `semantic-model.json`，指标定义直接引用 `meta_metric_def`。
-- `driver-coupon-refund-agent`：通过 `GET /metrics` 取数，替代硬编码 SQL。
+- `ecom-nl2sql-java`：把 `ads_city_day_metric` / `ads_driver_day_metric` / `ads_coupon_day_metric` 注册进 `semantic-model.json`，指标定义直接引用 `meta_metric_def`。
+- `ecom-after-sale-agent`：通过 `GET /metrics` 取数，替代硬编码 SQL。
 
 ---
 
@@ -399,12 +399,12 @@ python -m pipeline.real.run build                  # DWD → DWS → ADS（284 �
 python -m pipeline.real.run build --dt 2026-09-01  # 单日重跑
 python -m pipeline.real.run quality
 python -m pipeline.real.run reconcile
-python scripts/sync_ads.py                          # 真实 ADS → ride-nl2sql-java
+python scripts/sync_ads.py                          # 真实 ADS → ecom-nl2sql-java
 ```
 
 ### 下游消费（问数项目）
 
-`scripts/sync_ads.py` 把真实 ADS 映射成 `ride-nl2sql-java` 需要的三张宽表（`ads_city_day_metric`、`ads_driver_day_metric`、`ads_coupon_day_metric`），再同步到 `ride-nl2sql-java/data/ride_hailing.db`：
+`scripts/sync_ads.py` 把真实 ADS 映射成 `ecom-nl2sql-java` 需要的三张宽表（`ads_city_day_metric`、`ads_driver_day_metric`、`ads_coupon_day_metric`），再同步到 `ecom-nl2sql-java/data/ride_hailing.db`：
 
 | 问数指标 | 真实口径 |
 |---|---|
@@ -414,6 +414,76 @@ python scripts/sync_ads.py                          # 真实 ADS → ride-nl2sql
 | 购卡司机数 | 卡券司机明细的去重司机；只覆盖购卡司机，不能代表全量在线司机 |
 
 券类型统一映射为单日卡 / 单日时段卡 / 多日卡 / 月卡 / 其他；司机分层用近 30 天 tsh 分层（源表司机等级整列为空）。
+
+---
+
+## 十点五、司机商城：商品分类、运费与退款规则
+
+司机商城同时卖两类商品，加工口径完全不同，因此单独拆了一条链路：
+
+| 品类 | 商品 | 物流 | 退款 |
+|---|---|---|---|
+| `virtual` 虚拟权益 | 免佣卡、飞涨卡、权益次卡 | 无物流单号 | **核销后不可退款**，未核销可全额退 |
+| `physical` 实物商品 | 玻璃水、毛巾、手机支架、机油 | 必须发货、有物流单号 | 七天无理由，退款只退商品金额，运费不退 |
+
+### 商品维表与事实表
+
+| 表 | 粒度 | 说明 |
+|---|---|---|
+| `dim_product` | 商品 | 品类（virtual/physical）、子类、是否需物流、单价、净重；实物来自 `conf/product_category.json`，权益卡来自卡券分天的真实商品 |
+| `ods_goods_order` | 订单 | 实物订单原始事实：商品、数量、货款、运费、运费区、收货省份、物流单号、状态 |
+| `dwd_goods_order` | 订单 | 加 `pay_amount`（货款 + 运费 − 退款）与有效性；运费/物流规则违规的行留痕但 `is_valid=0` |
+| `dws_goods_city_day` | 品牌 × 城市 × 子类 × 运费区 × 日 | 成交口径，剔除取消单 |
+| `ads_goods_city_day` | 同上 | 加单均、单均运费、运费率、退款率 |
+| `ads_mall_category_day` | 品牌 × 城市 × 品类 × 日 | 虚拟 + 实物放进同一张表，带 `mall_gmv`（同一城市日全品类合计）用于算品类占比 |
+| `ods_card_refund` → `ads_card_refund_city_day` | 申请 / 品牌 × 城市 × 日 | 权益卡退款申请：申请量、通过量、因核销被拒量、退款金额与通过率 |
+
+### 运费规则（`conf/freight_rule.json`）
+
+运费按**收货省份**判定，与订单归属的业务城市解耦（司机可以把机油寄回老家）：
+
+| 区域 | 省份 | 首重 | 续重 |
+|---|---|---|---|
+| `free` 江浙沪包邮 | 上海、江苏、浙江 | 0 元 | 0 元 |
+| `standard` 常规地区 | 其余省份 | 6 元 | 2 元/kg |
+| `remote` 偏远地区 | 新疆、西藏、青海、内蒙古、宁夏、甘肃、海南 | 18 元 | 8 元/kg |
+
+续重按整公斤向上取整；`physical_gmv = goods_amount + freight_amount`，运费单列成 `freight_income`，避免把快递费混进商品流水。
+当前库里 7,125 笔实物订单中，包邮 1,759 笔（运费恒为 0）、偏远 1,286 笔（单均 32.2 元）、常规 4,080 笔（单均 9.6 元）。
+
+### 权益卡退款规则
+
+核销即消耗，因此 `ods_card_refund` 里已核销的申请一律 `status=rejected`、`reject_reason=CARD_REDEEMED_NOT_REFUNDABLE`；只有未核销的申请会 `approved` 并产生退款金额。DWD 再做一次兜底判定，`approved` 且 `redeem_orders > 0` 会被打上 `REDEEMED_NOT_REFUNDABLE` 并排除出汇总。
+
+### 质量门禁（都是 block 级）
+
+| 规则 | 含义 |
+|---|---|
+| `GOODS_FREE_ZONE_FREIGHT` | 江浙沪订单出现运费 |
+| `GOODS_REMOTE_NO_FREIGHT` | 偏远地区订单运费为 0 |
+| `GOODS_MISSING_LOGISTICS` | 已发货订单缺物流单号 |
+| `GOODS_VIRTUAL_ITEM` | 虚拟权益商品混进实物订单表 |
+| `GOODS_BAD_AMOUNT` | 金额为负或数量为 0 |
+| `REFUND_CARD_REDEEMED` | 已核销权益卡被通过退款 |
+| `REFUND_GT_BUY` | 退款金额超过购卡金额 |
+
+### 新增指标（`conf/metrics.json` v2.1，共 46 个）
+
+实物域：`physical_order_cnt`、`goods_amount`、`freight_income`、`physical_gmv`、`avg_freight_fee`、`physical_refund_rate`、`physical_refund_amount`；
+品类域：`category_gmv`、`category_gmv_share`；
+退款域：`card_refund_applies`、`card_refund_orders`、`card_refund_amount`、`card_refund_rate`、`card_redeem_reject_cnt`。
+
+新增维度 `category` / `sub_category` / `freight_zone`，指标服务与 Agent 直接可用。
+
+### 运行命令
+
+```bash
+python -m pipeline.real.run gen-goods                        # 生成实物订单 + 权益卡退款申请并回填 DWD/DWS/ADS
+python -m pipeline.real.run gen-goods --start 2026-09-01 --end 2026-09-30
+python -m pipeline.real.run reconcile                        # 新增实物 GMV/运费、权益卡退款、品类占比恒等式校验
+```
+
+实物订单与退款申请是**合成数据**（`data_source=synthetic_goods` / `synthetic_card_refund`），只借真实维度（品牌 × 城市 × 日、司机 id）与真实量级，Excel 源表里没有物流与收货省份字段。
 
 ---
 

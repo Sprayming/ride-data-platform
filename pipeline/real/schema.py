@@ -946,4 +946,221 @@ DDL = [
     """,
     "CREATE INDEX IF NOT EXISTS idx_ads_drv_id ON ads_driver_day(driver_id, dt)",
     "CREATE INDEX IF NOT EXISTS idx_ads_drv_city ON ads_driver_day(dt, city_name)",
+
+    # ================= 商品维度（虚拟权益 + 实物商品共用） =================
+    """
+    CREATE TABLE IF NOT EXISTS dim_product (
+        product_id       TEXT PRIMARY KEY,
+        product_name     TEXT,
+        category         TEXT NOT NULL,
+        sub_category     TEXT,
+        need_logistics   INTEGER,
+        unit_price       REAL,
+        weight_g         REAL,
+        data_source      TEXT,
+        updated_at       TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_dim_product_cat ON dim_product(category, sub_category)",
+
+    # ================= 实物商品订单（司机商城实物域） =================
+    # 颗粒度：一笔订单一行。收货省份决定运费区，与业务城市解耦（司机可以把机油寄回老家）。
+    """
+    CREATE TABLE IF NOT EXISTS ods_goods_order (
+        load_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id          TEXT NOT NULL,
+        dt                TEXT NOT NULL,
+        brand             TEXT,
+        city_name         TEXT,
+        driver_id         TEXT,
+        product_id        TEXT,
+        product_name      TEXT,
+        category          TEXT,
+        sub_category      TEXT,
+        qty               INTEGER,
+        unit_price        REAL,
+        goods_amount      REAL,
+        freight_amount    REAL,
+        freight_zone      TEXT,
+        receiver_province TEXT,
+        receiver_city     TEXT,
+        logistics_no      TEXT,
+        order_status      TEXT,
+        refund_amount     REAL,
+        created_at        TEXT,
+        data_source       TEXT,
+        loaded_at         TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ods_goods_dt ON ods_goods_order(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ods_goods_oid ON ods_goods_order(order_id)",
+    """
+    CREATE TABLE IF NOT EXISTS dwd_goods_order (
+        src_load_id       INTEGER PRIMARY KEY,
+        order_id          TEXT,
+        dt                TEXT NOT NULL,
+        brand             TEXT,
+        city_name         TEXT,
+        driver_id         TEXT,
+        product_id        TEXT,
+        product_name      TEXT,
+        category          TEXT,
+        sub_category      TEXT,
+        qty               INTEGER,
+        unit_price        REAL,
+        goods_amount      REAL,
+        freight_amount    REAL,
+        freight_zone      TEXT,
+        receiver_province TEXT,
+        receiver_city     TEXT,
+        logistics_no      TEXT,
+        order_status      TEXT,
+        refund_amount     REAL,
+        pay_amount        REAL,
+        is_valid          INTEGER,
+        invalid_reason    TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_dwd_goods_dt ON dwd_goods_order(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_dwd_goods_zone ON dwd_goods_order(freight_zone, dt)",
+    """
+    CREATE TABLE IF NOT EXISTS dws_goods_city_day (
+        dt              TEXT NOT NULL,
+        brand           TEXT NOT NULL,
+        city_name       TEXT NOT NULL,
+        category        TEXT NOT NULL,
+        sub_category    TEXT NOT NULL,
+        freight_zone    TEXT NOT NULL,
+        order_cnt       INTEGER,
+        goods_amount    REAL,
+        freight_amount  REAL,
+        gmv             REAL,
+        refund_orders   INTEGER,
+        refund_amount   REAL,
+        buyers          INTEGER,
+        PRIMARY KEY (dt, brand, city_name, category, sub_category, freight_zone)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS ads_goods_city_day (
+        dt              TEXT NOT NULL,
+        brand           TEXT NOT NULL,
+        city_name       TEXT NOT NULL,
+        category        TEXT NOT NULL,
+        sub_category    TEXT NOT NULL,
+        freight_zone    TEXT NOT NULL,
+        order_cnt       INTEGER,
+        goods_amount    REAL,
+        freight_amount  REAL,
+        gmv             REAL,
+        refund_orders   INTEGER,
+        refund_amount   REAL,
+        buyers          INTEGER,
+        avg_order_amount REAL,
+        avg_freight     REAL,
+        freight_ratio   REAL,
+        refund_rate     REAL,
+        PRIMARY KEY (dt, brand, city_name, category, sub_category, freight_zone)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ads_goods_dt ON ads_goods_city_day(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ads_goods_zone ON ads_goods_city_day(freight_zone, dt)",
+    # 商城品类视角：虚拟权益（卖卡收入）与实物商品放进同一张宽表，便于算品类占比。
+    # 颗粒度只到品类（virtual/physical），子类看 ads_goods_city_day。
+    """
+    CREATE TABLE IF NOT EXISTS ads_mall_category_day (
+        dt             TEXT NOT NULL,
+        brand          TEXT NOT NULL,
+        city_name      TEXT NOT NULL,
+        category       TEXT NOT NULL,
+        order_cnt      REAL,
+        gmv            REAL,
+        freight_income REAL,
+        refund_orders  REAL,
+        refund_amount  REAL,
+        buyers         REAL,
+        mall_gmv       REAL,
+        PRIMARY KEY (dt, brand, city_name, category)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ads_mall_dt ON ads_mall_category_day(dt)",
+
+    # ================= 权益卡退款申请（核销后不可退） =================
+    # 权益卡是虚拟商品，核销即消耗；已核销的申请必须被拒，reject_reason 留痕。
+    """
+    CREATE TABLE IF NOT EXISTS ods_card_refund (
+        load_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        refund_id     TEXT NOT NULL,
+        dt            TEXT NOT NULL,
+        brand         TEXT,
+        city_name     TEXT,
+        driver_id     TEXT,
+        product_id    TEXT,
+        product_name  TEXT,
+        buy_amount    REAL,
+        redeem_orders REAL,
+        refund_amount REAL,
+        status        TEXT,
+        reject_reason TEXT,
+        applied_at    TEXT,
+        handled_at    TEXT,
+        data_source   TEXT,
+        loaded_at     TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ods_card_refund_dt ON ods_card_refund(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ods_card_refund_id ON ods_card_refund(refund_id)",
+    """
+    CREATE TABLE IF NOT EXISTS dwd_card_refund (
+        src_load_id    INTEGER PRIMARY KEY,
+        refund_id      TEXT,
+        dt             TEXT NOT NULL,
+        brand          TEXT,
+        city_name      TEXT,
+        driver_id      TEXT,
+        product_id     TEXT,
+        product_name   TEXT,
+        buy_amount     REAL,
+        redeem_orders  REAL,
+        refund_amount  REAL,
+        status         TEXT,
+        reject_reason  TEXT,
+        applied_at     TEXT,
+        handled_at     TEXT,
+        is_valid       INTEGER,
+        invalid_reason TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_dwd_card_refund_dt ON dwd_card_refund(dt)",
+    """
+    CREATE TABLE IF NOT EXISTS dws_card_refund_city_day (
+        dt                 TEXT NOT NULL,
+        brand              TEXT NOT NULL,
+        city_name          TEXT NOT NULL,
+        apply_cnt          INTEGER,
+        approved_cnt       INTEGER,
+        rejected_cnt       INTEGER,
+        rejected_redeem_cnt INTEGER,
+        apply_amount       REAL,
+        refund_amount      REAL,
+        PRIMARY KEY (dt, brand, city_name)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS ads_card_refund_city_day (
+        dt                  TEXT NOT NULL,
+        brand               TEXT NOT NULL,
+        city_name           TEXT NOT NULL,
+        apply_cnt           INTEGER,
+        approved_cnt        INTEGER,
+        rejected_cnt        INTEGER,
+        rejected_redeem_cnt INTEGER,
+        apply_amount        REAL,
+        refund_amount       REAL,
+        approve_rate        REAL,
+        redeem_reject_rate  REAL,
+        PRIMARY KEY (dt, brand, city_name)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_ads_card_refund_dt ON ads_card_refund_city_day(dt)",
 ]

@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-18",
+  "note": "司机商城商品目录：权益卡（免佣卡/飞涨卡）是虚拟商品，不需要物流；玻璃水/毛巾/手机支架/机油是实物商品，必须走物流。匹配按 product_name 关键字，先长后短，命中即停。",
+  "categories": {
+    "virtual": {
+      "name": "虚拟权益",
+      "need_logistics": false,
+      "desc": "免佣卡、飞涨卡等权益类商品，购买后 T+0 生效，无实物发货"
+    },
+    "physical": {
+      "name": "实物商品",
+      "need_logistics": true,
+      "desc": "汽车周边实物，走快递发货，运费规则见 conf/freight_rule.json"
+    }
+  },
+  "rules": [
+    {
+      "match": ["免佣卡", "免佣", "夜班卡", "白班卡"],
+      "category": "virtual",
+      "sub_category": "免佣卡"
+    },
+    {
+      "match": ["飞涨卡", "飞涨"],
+      "category": "virtual",
+      "sub_category": "飞涨卡"
+    },
+    {
+      "match": ["次卡"],
+      "category": "virtual",
+      "sub_category": "权益次卡"
+    },
+    {
+      "match": ["玻璃水"],
+      "category": "physical",
+      "sub_category": "玻璃水",
+      "unit_price": 19.9,
+      "weight_g": 2000
+    },
+    {
+      "match": ["毛巾"],
+      "category": "physical",
+      "sub_category": "毛巾",
+      "unit_price": 12.5,
+      "weight_g": 200
+    },
+    {
+      "match": ["手机支架", "支架"],
+      "category": "physical",
+      "sub_category": "手机支架",
+      "unit_price": 39.0,
+      "weight_g": 350
+    },
+    {
+      "match": ["机油"],
+      "category": "physical",
+      "sub_category": "机油",
+      "unit_price": 168.0,
+      "weight_g": 4000
+    }
+  ],
+  "default": {
+    "category": "virtual",
+    "sub_category": "其他权益"
+  }
+}

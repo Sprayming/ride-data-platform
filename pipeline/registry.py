@@ -22,6 +22,10 @@ SUBJECT_TABLE = {
     "driver_day": "ads_coupon_driver_day",
     "marketing_day": "ads_marketing_city_day",
     "revenue_day": "ads_card_revenue_city_day",
+    # 司机商城：实物商品、商城品类、权益卡退款
+    "goods_day": "ads_goods_city_day",
+    "mall_day": "ads_mall_category_day",
+    "refund_day": "ads_card_refund_city_day",
     # 合成数据链路（保留用于单测与回归）
     "city": "ads_city_day_metric",
     "driver": "ads_driver_day_metric",
@@ -38,10 +42,17 @@ GROUP_EXPR = {
     "tsh_level": "t.tsh_level",
     "driver_level": "t.driver_level",
     "coupon_type": "t.coupon_type",
+    # 商品品类与运费区（司机商城）
+    "category": "t.category",
+    "sub_category": "t.sub_category",
+    "freight_zone": "t.freight_zone",
 }
 
 # 真实链路没有城市维表，直接用城市名作为分组列
-CITY_NAME_SUBJECTS = {"city_day", "bill_day", "order_day", "driver_day", "marketing_day", "revenue_day"}
+CITY_NAME_SUBJECTS = {
+    "city_day", "bill_day", "order_day", "driver_day", "marketing_day", "revenue_day",
+    "goods_day", "mall_day", "refund_day",
+}
 
 
 def load_metrics() -> dict:
@@ -72,6 +83,8 @@ def _value_expr(metric: dict) -> str:
         return f"ROUND(SUM(t.{metric['column']}), 4)"
     if agg == "distinct":
         return f"COUNT(DISTINCT t.{metric['column']})"
+    if agg == "avg":
+        return f"ROUND(AVG(t.{metric['column']}), 6)"
     if agg == "ratio":
         num = metric["numerator"]
         den = metric["denominator"]
@@ -163,7 +176,7 @@ def validate_registry() -> list[str]:
         seen.add(mid)
         if m.get("subject") not in SUBJECT_TABLE:
             problems.append(f"{mid}: 未知 subject {m.get('subject')}")
-        if m.get("agg") not in {"sum", "ratio", "distinct"}:
+        if m.get("agg") not in {"sum", "ratio", "distinct", "avg"}:
             problems.append(f"{mid}: 未知 agg {m.get('agg')}")
         for g in m.get("groups", []):
             if g not in GROUP_EXPR:

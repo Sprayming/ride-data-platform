@@ -7,7 +7,7 @@
 合成数据已清理，datagen 产物不再参与看板。
 
 生成：
-    cd ride-data-platform
+    cd ecom-data-platform
     .venv/bin/python dashboard/render_dashboard.py
 
 输出：
@@ -41,11 +41,13 @@ _REAL_DQ_TABLES = (
     "dwd_hourly",
     "dwd_marketing",
     "dwd_order_funnel",
+    "dwd_goods_order",
+    "dwd_card_refund",
 )
 DATASET_SPECS = {
     "real": {
         "title": "真实数据",
-        "description": "运营 Excel 导入 · 2026-01 ~ 2026-10",
+        "description": "运营 Excel 导入 · 2026-01 ~ 2026-10 · 司机商城实物订单与权益卡退款",
         "job_clause": "j.job_id LIKE 'real_%'",
         "dq_tables": _REAL_DQ_TABLES,
         "lineage_note": "",
@@ -233,15 +235,104 @@ def _build_dataset(conn, key: str) -> dict:
     }
 
 
+def _build_goods(conn) -> dict:
+    """司机商城板块：品类结构、实物子类、运费区分布、权益卡退款。"""
+    categories = _rows(
+        conn,
+        """
+        SELECT category,
+               ROUND(SUM(order_cnt), 0) AS order_cnt,
+               ROUND(SUM(gmv), 2) AS gmv,
+               ROUND(SUM(freight_income), 2) AS freight_income,
+               ROUND(SUM(refund_amount), 2) AS refund_amount
+        FROM ads_mall_category_day
+        GROUP BY category
+        ORDER BY gmv DESC
+        """,
+    )
+    total_gmv = sum(float(r["gmv"] or 0) for r in categories)
+    for row in categories:
+        row["share"] = round(float(row["gmv"] or 0) / total_gmv, 4) if total_gmv else None
+
+    sub_categories = _rows(
+        conn,
+        """
+        SELECT sub_category,
+               SUM(order_cnt) AS order_cnt,
+               ROUND(SUM(goods_amount), 2) AS goods_amount,
+               ROUND(SUM(freight_amount), 2) AS freight_income,
+               ROUND(SUM(gmv), 2) AS gmv,
+               SUM(refund_orders) AS refund_orders,
+               ROUND(SUM(refund_amount), 2) AS refund_amount
+        FROM ads_goods_city_day
+        GROUP BY sub_category
+        ORDER BY gmv DESC
+        """,
+    )
+
+    zones = _rows(
+        conn,
+        """
+        SELECT freight_zone,
+               SUM(order_cnt) AS order_cnt,
+               ROUND(SUM(freight_amount), 2) AS freight_income,
+               SUM(refund_orders) AS refund_orders
+        FROM ads_goods_city_day
+        GROUP BY freight_zone
+        ORDER BY order_cnt DESC
+        """,
+    )
+    zone_total = sum(int(z["order_cnt"] or 0) for z in zones)
+    for row in zones:
+        row["share"] = round((row["order_cnt"] or 0) / zone_total, 4) if zone_total else None
+        row["avg_fee"] = (
+            round(float(row["freight_income"] or 0) / row["order_cnt"], 2)
+            if row["order_cnt"] else None
+        )
+
+    summary = dict(
+        conn.execute(
+            """
+            SELECT COALESCE(SUM(apply_cnt), 0) AS apply_cnt,
+                   COALESCE(SUM(approved_cnt), 0) AS approved_cnt,
+                   COALESCE(SUM(rejected_redeem_cnt), 0) AS rejected_redeem_cnt,
+                   COALESCE(ROUND(SUM(refund_amount), 2), 0) AS refund_amount,
+                   COALESCE(ROUND(SUM(apply_amount), 2), 0) AS apply_amount
+            FROM ads_card_refund_city_day
+            """
+        ).fetchone()
+    )
+    summary["approve_rate"] = (
+        round(summary["approved_cnt"] / summary["apply_cnt"], 4) if summary["apply_cnt"] else None
+    )
+    freight_total = sum(float(z["freight_income"] or 0) for z in zones)
+    physical_orders = sum(
+        int(r["order_cnt"] or 0) for r in categories if r["category"] == "physical"
+    )
+    return {
+        "categories": categories,
+        "sub_categories": sub_categories,
+        "zones": zones,
+        "summary": summary,
+        "totals": {
+            "gmv": round(total_gmv, 2),
+            "freight_income": round(freight_total, 2),
+            "physical_orders": physical_orders,
+        },
+    }
+
+
 def build_payload() -> dict:
     conn = connect()
     try:
         datasets = {key: _build_dataset(conn, key) for key in DATASET_SPECS}
+        goods = _build_goods(conn)
     finally:
         conn.close()
     return {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "default": "real",
+        "goods": goods,
         "datasets": datasets,
     }
 
@@ -251,7 +342,7 @@ _TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>网约车数据中台 · 数据资产体检</title>
+<title>网约车电商数据中台 · 数据资产体检</title>
 <style>
 :root{
   --bg:#0b0e14; --surface:#141922; --surface-2:#1b2230; --border:#273042;
@@ -344,12 +435,13 @@ tbody tr:last-child td{border-bottom:none}
   <div class="header-inner">
     <div class="header-top">
       <div>
-        <h1>网约车数据中台 · 数据资产体检</h1>
+        <h1>网约车电商数据中台 · 数据资产体检</h1>
         <div class="sub" id="subtitle"></div>
       </div>
     </div>
     <nav id="tabs">
       <button data-tab="overview" class="active">总览</button>
+      <button data-tab="goods">商品与运费</button>
       <button data-tab="runs">跑批明细</button>
       <button data-tab="dq">数据质量</button>
       <button data-tab="lineage">血缘</button>
@@ -360,6 +452,7 @@ tbody tr:last-child td{border-bottom:none}
 </header>
 <main>
   <section id="tab-overview" class="active"></section>
+  <section id="tab-goods"></section>
   <section id="tab-runs"></section>
   <section id="tab-dq"></section>
   <section id="tab-lineage"></section>
@@ -817,8 +910,112 @@ async function askAgent() {
   }
 }
 
+function goodsTab() {
+  const g = DATA.goods || {categories: [], zones: [], summary: {}, totals: {}};
+  const s = g.summary || {};
+  const t = g.totals || {};
+  const zoneName = {free: "江浙沪 · 包邮", standard: "常规地区", remote: "偏远地区"};
+  const zoneRule = {
+    free: "运费恒为 0，出现运费即 block",
+    standard: "首重 6 元，续重 2 元/kg",
+    remote: "首重 18 元，续重 8 元/kg，运费为 0 即 block"
+  };
+  const catRows = g.categories.map(r => `<tr>
+    <td>${r.category === "virtual" ? "虚拟权益" : "实物商品"}</td>
+    <td class="num">${num(r.order_cnt)}</td>
+    <td class="num">${num(r.gmv)}</td>
+    <td class="num">${num(r.freight_income)}</td>
+    <td class="num">${num(r.refund_amount)}</td>
+    <td class="num">${pct(r.share)}</td>
+  </tr>`).join("");
+  const subRows = (g.sub_categories || []).map(r => `<tr>
+    <td>${esc(r.sub_category)}</td>
+    <td class="num">${num(r.order_cnt)}</td>
+    <td class="num">${num(r.goods_amount)}</td>
+    <td class="num">${num(r.freight_income)}</td>
+    <td class="num">${num(r.gmv)}</td>
+    <td class="num">${num(r.refund_orders)}</td>
+    <td class="num">${num(r.refund_amount)}</td>
+  </tr>`).join("");
+  const zoneRows = g.zones.map(r => `<tr>
+    <td>${esc(zoneName[r.freight_zone] || r.freight_zone)}</td>
+    <td class="mono muted">${esc(r.freight_zone)}</td>
+    <td class="num">${num(r.order_cnt)}</td>
+    <td class="num">${pct(r.share)}</td>
+    <td class="num">${num(r.freight_income)}</td>
+    <td class="num">${num(r.avg_fee)}</td>
+    <td class="muted">${esc(zoneRule[r.freight_zone] || "")}</td>
+  </tr>`).join("");
+
+  $("#tab-goods").innerHTML = `
+    <div class="cards">
+      <div class="card ok">
+        <div class="label">商城 GMV</div>
+        <div class="value">¥${num(t.gmv)}</div>
+        <div class="foot">权益卡卖卡收入 + 实物商品金额与运费</div>
+      </div>
+      <div class="card ok">
+        <div class="label">运费收入</div>
+        <div class="value">¥${num(t.freight_income)}</div>
+        <div class="foot">江浙沪包邮，偏远地区加收</div>
+      </div>
+      <div class="card ok">
+        <div class="label">实物订单</div>
+        <div class="value">${num(t.physical_orders)}</div>
+        <div class="foot">玻璃水 / 毛巾 / 手机支架 / 机油</div>
+      </div>
+      <div class="card ${s.rejected_redeem_cnt ? "warn" : "ok"}">
+        <div class="label">权益卡核销后拒退</div>
+        <div class="value">${num(s.rejected_redeem_cnt)}</div>
+        <div class="foot">通过率 ${pct(s.approve_rate)} · 退款 ¥${num(s.refund_amount)}</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>品类结构</h2>
+      <p class="hint">权益卡是虚拟商品（无物流、核销后不可退），汽车周边是实物商品（必须发货、按收货省份收运费）。
+        GMV 占比按城市日算完后平均，看单日时各品类合计为 100%。</p>
+      ${catRows ? `<table><thead><tr><th>品类</th><th class="num">订单</th>
+        <th class="num">GMV</th><th class="num">运费收入</th><th class="num">退款金额</th>
+        <th class="num">GMV占比</th></tr></thead><tbody>${catRows}</tbody></table>`
+        : '<div class="empty">暂无商品数据，先执行 gen-goods</div>'}
+    </div>
+
+    <div class="panel">
+      <h2>实物商品子类</h2>
+      <p class="hint">运费按收货省份计算，同一子类的单均运费差异来自收货地：江浙沪包邮、偏远地区首重加价。</p>
+      ${subRows ? `<table><thead><tr><th>子类</th><th class="num">订单</th>
+        <th class="num">商品金额</th><th class="num">运费收入</th><th class="num">GMV</th>
+        <th class="num">退款单</th><th class="num">退款金额</th></tr></thead><tbody>${subRows}</tbody></table>`
+        : '<div class="empty">暂无实物商品数据</div>'}
+    </div>
+
+    <div class="panel">
+      <h2>运费区分布</h2>
+      <p class="hint">运费按收货省份判定，与订单归属的业务城市无关（司机可以把机油寄回老家）。
+        包邮区运费必须为 0、偏远地区运费必须大于 0，两条都是 block 级质量规则。</p>
+      ${zoneRows ? `<table><thead><tr><th>运费区</th><th>标识</th><th class="num">订单</th>
+        <th class="num">订单占比</th><th class="num">运费收入</th><th class="num">单均运费</th>
+        <th>规则</th></tr></thead><tbody>${zoneRows}</tbody></table>`
+        : '<div class="empty">暂无运费数据</div>'}
+    </div>
+
+    <div class="panel">
+      <h2>权益卡退款</h2>
+      <p class="hint">规则：权益卡核销即消耗，核销后不可退款；未核销的申请可以全额退。</p>
+      <table><thead><tr><th>指标</th><th class="num">数值</th></tr></thead><tbody>
+        <tr><td>退款申请</td><td class="num">${num(s.apply_cnt)}</td></tr>
+        <tr><td>审批通过</td><td class="num">${num(s.approved_cnt)}</td></tr>
+        <tr><td>因已核销被拒</td><td class="num">${num(s.rejected_redeem_cnt)}</td></tr>
+        <tr><td>退款金额</td><td class="num">¥${num(s.refund_amount)}</td></tr>
+        <tr><td>申请金额</td><td class="num">¥${num(s.apply_amount)}</td></tr>
+        <tr><td>通过率</td><td class="num">${pct(s.approve_rate)}</td></tr>
+      </tbody></table>
+    </div>`;
+}
+
 function renderAll() {
-  overview(); runs(); dq(); lineage(); ingestTab(); agentTab();
+  overview(); goodsTab(); runs(); dq(); lineage(); ingestTab(); agentTab();
   const d = D();
   $("#subtitle").textContent = `${d.meta.title} · ${d.meta.description} · 水位 ${d.watermark || "—"} · 生成于 ${DATA.generated_at}`;
 }

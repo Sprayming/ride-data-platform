@@ -55,7 +55,7 @@ def _startup_check() -> None:
 @app.get("/")
 def root() -> dict:
     return {
-        "service": "ride-data-platform metrics api",
+        "service": "ecom-data-platform metrics api",
         "endpoints": [
             "/health", "/metrics/catalog", "/metrics", "/dq/report", "/lineage",
             "/pipeline/status", "/pipeline/watermark", "/dq/detail",
@@ -188,6 +188,8 @@ _REAL_DQ_TABLES = (
     "dwd_hourly",
     "dwd_marketing",
     "dwd_order_funnel",
+    "dwd_goods_order",
+    "dwd_card_refund",
 )
 
 _SYNTHETIC_DQ_TABLES = ("dwd_order_detail", "dws_city_day")
@@ -195,7 +197,7 @@ _SYNTHETIC_DQ_TABLES = ("dwd_order_detail", "dws_city_day")
 _DATASETS = {
     "real": {
         "title": "真实数据",
-        "description": "运营 Excel 导入，2026-01 ~ 2026-10",
+        "description": "运营 Excel 导入，2026-01 ~ 2026-10；含司机商城实物订单与权益卡退款",
     },
     "synthetic": {
         "title": "合成数据",

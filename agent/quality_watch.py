@@ -36,6 +36,8 @@ REAL_DQ_TABLES = (
     "dwd_hourly",
     "dwd_marketing",
     "dwd_order_funnel",
+    "dwd_goods_order",
+    "dwd_card_refund",
 )
 
 RULE_HINTS = {
@@ -49,6 +51,12 @@ RULE_HINTS = {
     "FIN_RAW_GT_ORDERS": "当日完单列大于完单量，疑似取成了完单司机数",
     "MKT_REWARD_GT_GMV": "奖励金额大于 GMV，检查活动补贴列",
     "PARTITION_GATE": "无效行占比超阈值，下游已阻断；先修源数据再重跑",
+    "GOODS_FREE_ZONE_FREIGHT": "江浙沪包邮订单出现运费，检查运费规则与收货省份映射",
+    "GOODS_REMOTE_NO_FREIGHT": "偏远地区订单运费为 0，检查省份是否被误判成包邮区",
+    "GOODS_MISSING_LOGISTICS": "实物订单缺物流单号，检查发货回传是否漏单",
+    "GOODS_VIRTUAL_ITEM": "虚拟权益商品混进实物订单表，检查商品品类映射",
+    "REFUND_CARD_REDEEMED": "已核销权益卡被通过退款，违反「核销后不可退」，需回滚该退款单",
+    "REFUND_GT_BUY": "退款金额超过购卡金额，检查退款金额取值",
 }
 
 
