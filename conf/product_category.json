@@ -1,12 +1,17 @@
 {
-  "version": "1.0.0",
-  "updated_at": "2026-12-18",
-  "note": "商城商品目录：权益卡（免佣卡/飞涨卡）是虚拟商品，不需要物流；玻璃水/毛巾/手机支架/机油是实物商品，必须走物流。匹配按 product_name 关键字，先长后短，命中即停。",
+  "version": "1.1.0",
+  "updated_at": "2026-12-19",
+  "note": "商城商品目录：虚拟权益只有 4 个 SKU（免佣卡、飞涨卡、周卡、月卡），命名带周卡/月卡前缀的按时长卡优先归集；实物商品 4 个 SKU（玻璃水、毛巾、手机支架、机油）必须走物流。匹配按 priority 高优先、同优先级取最长关键字。",
+  "sku_count": {
+    "virtual": 4,
+    "physical": 4,
+    "total": 8
+  },
   "categories": {
     "virtual": {
       "name": "虚拟权益",
       "need_logistics": false,
-      "desc": "免佣卡、飞涨卡等权益类商品，购买后 T+0 生效，无实物发货"
+      "desc": "免佣卡、飞涨卡、周卡、月卡四类权益，购买后 T+0 生效，无实物发货"
     },
     "physical": {
       "name": "实物商品",
@@ -16,19 +21,28 @@
   },
   "rules": [
     {
-      "match": ["免佣卡", "免佣", "夜班卡", "白班卡"],
+      "match": ["周卡"],
+      "priority": 90,
+      "category": "virtual",
+      "sub_category": "周卡"
+    },
+    {
+      "match": ["月卡"],
+      "priority": 90,
+      "category": "virtual",
+      "sub_category": "月卡"
+    },
+    {
+      "match": ["免佣卡", "免佣", "夜班卡", "白班卡", "时段卡"],
+      "priority": 50,
       "category": "virtual",
       "sub_category": "免佣卡"
     },
     {
       "match": ["飞涨卡", "飞涨"],
+      "priority": 40,
       "category": "virtual",
       "sub_category": "飞涨卡"
-    },
-    {
-      "match": ["次卡"],
-      "category": "virtual",
-      "sub_category": "权益次卡"
     },
     {
       "match": ["玻璃水"],
@@ -61,6 +75,6 @@
   ],
   "default": {
     "category": "virtual",
-    "sub_category": "其他权益"
+    "sub_category": "免佣卡"
   }
 }

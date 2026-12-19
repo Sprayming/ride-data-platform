@@ -61,6 +61,8 @@
 
 46 个指标覆盖 9 个主题：`city_day`、`bill_day`、`order_day`（含应答后取消率）、`buyer_day`（权益卡买家）、`marketing_day`、`revenue_day`、`goods_day`（实物商品与运费）、`mall_day`（品类占比）、`refund_day`（权益卡退款）。改口径 = 升版本 + 记变更原因，不直接改公式。
 
+商品目录固定 **8 个 SKU**：虚拟权益 4 个（免佣卡、飞涨卡、周卡、月卡）+ 实物 4 个（玻璃水、毛巾、手机支架、机油）。卡券分天里 1.3 万个按城市/批次生成的商品 id 会按规则归并到 4 个虚拟 SKU，见 `conf/product_category.json`。
+
 ## 快速开始
 
 需要 Python 3.11+ 与一份运营「日常数据看板」xlsx（数据文件不入库）。

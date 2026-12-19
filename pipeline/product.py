@@ -31,16 +31,21 @@ def load_catalog(path: str | Path | None = None) -> dict:
 def classify(product_name: str | None) -> dict:
     """商品名 → {category, sub_category, need_logistics, unit_price, weight_g}。
 
-    先长后短匹配关键字，命中即停；都不命中时落到 default（按虚拟权益处理）。
+    匹配顺序：priority 高的规则优先，同优先级取最长关键字；
+    都不命中时落到 default（虚拟权益的免佣卡）。
     """
     data = load_catalog()
     name = str(product_name or "")
     best: dict | None = None
-    best_len = 0
+    best_key: tuple[int, int] = (-1, -1)
     for rule in data["rules"]:
+        priority = int(rule.get("priority", 0))
         for keyword in rule["match"]:
-            if keyword and keyword in name and len(keyword) > best_len:
-                best, best_len = rule, len(keyword)
+            if not keyword or keyword not in name:
+                continue
+            key = (priority, len(keyword))
+            if key > best_key:
+                best, best_key = rule, key
     picked = best or data["default"]
     category = picked["category"]
     meta = data["categories"].get(category, {})

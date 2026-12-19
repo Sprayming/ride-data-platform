@@ -270,6 +270,16 @@ def _build_goods(conn) -> dict:
         """,
     )
 
+    skus = _rows(
+        conn,
+        """
+        SELECT category, sub_category, COUNT(*) AS product_cnt
+        FROM dim_product
+        GROUP BY category, sub_category
+        ORDER BY category, product_cnt DESC
+        """,
+    )
+
     zones = _rows(
         conn,
         """
@@ -312,6 +322,7 @@ def _build_goods(conn) -> dict:
     return {
         "categories": categories,
         "sub_categories": sub_categories,
+        "skus": skus,
         "zones": zones,
         "summary": summary,
         "totals": {
@@ -928,6 +939,11 @@ function goodsTab() {
     <td class="num">${num(r.refund_amount)}</td>
     <td class="num">${pct(r.share)}</td>
   </tr>`).join("");
+  const skuRows = (g.skus || []).map(r => `<tr>
+    <td>${r.category === "virtual" ? "虚拟权益" : "实物商品"}</td>
+    <td>${esc(r.sub_category)}</td>
+    <td class="num">${num(r.product_cnt)}</td>
+  </tr>`).join("");
   const subRows = (g.sub_categories || []).map(r => `<tr>
     <td>${esc(r.sub_category)}</td>
     <td class="num">${num(r.order_cnt)}</td>
@@ -969,6 +985,14 @@ function goodsTab() {
         <div class="value">${num(s.rejected_redeem_cnt)}</div>
         <div class="foot">通过率 ${pct(s.approve_rate)} · 退款 ¥${num(s.refund_amount)}</div>
       </div>
+    </div>
+
+    <div class="panel">
+      <h2>SKU 结构（8 个）</h2>
+      <p class="hint">虚拟权益固定 4 个 SKU：免佣卡、飞涨卡、周卡、月卡；实物固定 4 个 SKU。
+        卡券分天里 1.3 万个按城市/批次生成的商品 id 会按命名规则归并到这 4 个虚拟 SKU。</p>
+      <table><thead><tr><th>品类</th><th>SKU</th><th class="num">商品 id 数</th></tr></thead>
+        <tbody>${skuRows}</tbody></table>
     </div>
 
     <div class="panel">
