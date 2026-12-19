@@ -1,10 +1,10 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: ride-mysql
+    container_name: ecom-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ride123456
-      MYSQL_DATABASE: ride_platform
+      MYSQL_DATABASE: ecom_platform
     ports:
       - "3306:3306"
     command:
@@ -12,7 +12,7 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --max-allowed-packet=64M
     volumes:
-      - ride_mysql_data:/var/lib/mysql
+      - ecom_mysql_data:/var/lib/mysql
       # 首次初始化时创建问数只读账号 nl2sql_ro
       - ./scripts/mysql-init.sql:/docker-entrypoint-initdb.d/99-grants.sql:ro
     healthcheck:
@@ -23,4 +23,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  ride_mysql_data:
+  ecom_mysql_data:

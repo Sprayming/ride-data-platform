@@ -517,16 +517,16 @@ DDL = [
     )
     """,
 
-    # ================= 卡券司机明细（司机维度） =================
+    # ================= 卡券买家明细（买家维度，源 sheet「卡券司机明细」） =================
     """
-    CREATE TABLE IF NOT EXISTS ods_coupon_driver (
+    CREATE TABLE IF NOT EXISTS ods_coupon_buyer (
         load_id             INTEGER PRIMARY KEY AUTOINCREMENT,
         dt                  TEXT NOT NULL,
         city_name           TEXT,
         brand               TEXT,
-        driver_id           TEXT,
-        driver_name         TEXT,
-        driver_phone        TEXT,
+        buyer_id            TEXT,
+        buyer_name          TEXT,
+        buyer_phone         TEXT,
         tsh_level           TEXT,
         product_id          TEXT,
         product_name        TEXT,
@@ -536,7 +536,7 @@ DDL = [
         card_type           TEXT,
         creator             TEXT,
         scene               TEXT,
-        driver_level        TEXT,
+        buyer_level         TEXT,
         buy_amount          REAL,
         redeem_orders       REAL,
         driver_gmv          REAL,
@@ -551,16 +551,16 @@ DDL = [
         loaded_at           TEXT
     )
     """,
-    "CREATE INDEX IF NOT EXISTS idx_ods_cdrv_dt ON ods_coupon_driver(dt)",
-    "CREATE INDEX IF NOT EXISTS idx_ods_cdrv_driver ON ods_coupon_driver(driver_id, dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ods_cbuyer_dt ON ods_coupon_buyer(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ods_cbuyer_id ON ods_coupon_buyer(buyer_id, dt)",
     """
-    CREATE TABLE IF NOT EXISTS dwd_coupon_driver (
+    CREATE TABLE IF NOT EXISTS dwd_coupon_buyer (
         src_load_id         INTEGER PRIMARY KEY,
         dt                  TEXT NOT NULL,
         city_name           TEXT,
         brand               TEXT,
-        driver_id           TEXT,
-        driver_level        TEXT,
+        buyer_id            TEXT,
+        buyer_level         TEXT,
         tsh_level           TEXT,
         buy_amount          REAL,
         redeem_orders       REAL,
@@ -573,14 +573,14 @@ DDL = [
         invalid_reason      TEXT
     )
     """,
-    "CREATE INDEX IF NOT EXISTS idx_dwd_cdrv_driver ON dwd_coupon_driver(driver_id, dt)",
+    "CREATE INDEX IF NOT EXISTS idx_dwd_cbuyer_id ON dwd_coupon_buyer(buyer_id, dt)",
     """
-    CREATE TABLE IF NOT EXISTS dws_coupon_driver_day (
+    CREATE TABLE IF NOT EXISTS dws_coupon_buyer_day (
         dt                  TEXT NOT NULL,
         brand               TEXT NOT NULL,
         city_name           TEXT NOT NULL,
-        driver_id           TEXT NOT NULL,
-        driver_level        TEXT,
+        buyer_id            TEXT NOT NULL,
+        buyer_level         TEXT,
         tsh_level           TEXT,
         coupon_cnt          INTEGER,
         buy_amount          REAL,
@@ -590,17 +590,17 @@ DDL = [
         refund_amount       REAL,
         online_minutes      REAL,
         peak_online_minutes REAL,
-        PRIMARY KEY (dt, brand, city_name, driver_id)
+        PRIMARY KEY (dt, brand, city_name, buyer_id)
     )
     """,
-    "CREATE INDEX IF NOT EXISTS idx_dws_cdrv_day_dt ON dws_coupon_driver_day(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_dws_cbuyer_day_dt ON dws_coupon_buyer_day(dt)",
     """
-    CREATE TABLE IF NOT EXISTS ads_coupon_driver_day (
+    CREATE TABLE IF NOT EXISTS ads_coupon_buyer_day (
         dt                  TEXT NOT NULL,
         brand               TEXT NOT NULL,
         city_name           TEXT NOT NULL,
-        driver_id           TEXT NOT NULL,
-        driver_level        TEXT,
+        buyer_id            TEXT NOT NULL,
+        buyer_level         TEXT,
         tsh_level           TEXT,
         coupon_cnt          INTEGER,
         buy_amount          REAL,
@@ -610,10 +610,10 @@ DDL = [
         refund_amount       REAL,
         online_hours        REAL,
         peak_online_hours   REAL,
-        PRIMARY KEY (dt, brand, city_name, driver_id)
+        PRIMARY KEY (dt, brand, city_name, buyer_id)
     )
     """,
-    "CREATE INDEX IF NOT EXISTS idx_ads_cdrv_day_dt ON ads_coupon_driver_day(dt)",
+    "CREATE INDEX IF NOT EXISTS idx_ads_cbuyer_day_dt ON ads_coupon_buyer_day(dt)",
 
     # ================= 营销活动（城市营销） =================
     """
@@ -963,8 +963,8 @@ DDL = [
     """,
     "CREATE INDEX IF NOT EXISTS idx_dim_product_cat ON dim_product(category, sub_category)",
 
-    # ================= 实物商品订单（司机商城实物域） =================
-    # 颗粒度：一笔订单一行。收货省份决定运费区，与业务城市解耦（司机可以把机油寄回老家）。
+    # ================= 实物商品订单（商城实物域） =================
+    # 颗粒度：一笔订单一行。收货省份决定运费区，与业务城市解耦（买家可以把机油寄回老家）。
     """
     CREATE TABLE IF NOT EXISTS ods_goods_order (
         load_id           INTEGER PRIMARY KEY AUTOINCREMENT,

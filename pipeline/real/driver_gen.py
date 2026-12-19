@@ -167,14 +167,14 @@ def _city_days(conn, city: str | None, start: str | None, end: str | None):
 def _anchor_drivers(conn, city: str, dt: str):
     return conn.execute(
         """
-        SELECT driver_id,
-               MAX(NULLIF(driver_name, '')) AS driver_name,
+        SELECT buyer_id,
+               MAX(NULLIF(buyer_name, '')) AS buyer_name,
                MAX(driver_gmv)              AS gmv,
                SUM(redeem_orders)           AS redeem_orders,
                MAX(online_minutes)          AS online_minutes
-        FROM ods_coupon_driver
+        FROM ods_coupon_buyer
         WHERE city_name = ? AND dt = ?
-        GROUP BY driver_id
+        GROUP BY buyer_id
         HAVING MAX(driver_gmv) > 0 OR SUM(redeem_orders) > 0
         """,
         (city, dt),
@@ -288,8 +288,8 @@ def generate(
             if o <= 0:
                 continue
             anchors.append({
-                "driver_id": a["driver_id"],
-                "name": a["driver_name"] or f"司机{str(a['driver_id'])[-4:]}",
+                "driver_id": a["buyer_id"],
+                "name": a["buyer_name"] or f"司机{str(a['buyer_id'])[-4:]}",
                 "gmv": o * P, "orders": o, "redeem_orders": ro,
                 "online": max(float(a["online_minutes"] or 0), 0.0) / 60.0,
             })

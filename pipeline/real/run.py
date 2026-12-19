@@ -24,17 +24,17 @@ def _stats(conn) -> None:
     tables = [
         "ods_fin_completion", "ods_coupon_day", "ods_capacity",
         "ods_bill_recon", "ods_order_funnel", "ods_hourly",
-        "ods_coupon_driver", "ods_marketing", "ods_card_revenue",
+        "ods_coupon_buyer", "ods_marketing", "ods_card_revenue",
         "ods_driver_assessment",
         "dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
-        "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly", "dwd_coupon_driver", "dwd_marketing",
+        "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly", "dwd_coupon_buyer", "dwd_marketing",
         "dwd_card_revenue", "dwd_driver_assessment",
         "dws_fin_city_day", "dws_coupon_city_day", "dws_capacity_city_day",
         "dws_bill_city_day", "dws_order_city_day", "dws_hourly_city_day",
-        "dws_coupon_driver_day", "dws_marketing_city_day", "dws_card_revenue_city_day",
+        "dws_coupon_buyer_day", "dws_marketing_city_day", "dws_card_revenue_city_day",
         "dws_driver_assessment_city_day",
         "ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
-        "ads_coupon_driver_day", "ads_marketing_city_day", "ads_card_revenue_city_day",
+        "ads_coupon_buyer_day", "ads_marketing_city_day", "ads_card_revenue_city_day",
         "ads_driver_day", "ads_goods_city_day", "ads_card_refund_city_day",
         "ads_mall_category_day",
         "dim_product", "ods_goods_order", "ods_card_refund",
@@ -88,7 +88,7 @@ def main() -> None:
 
     sub.add_parser("reconcile", help="ODS/DWS/ADS 三层对账")
 
-    p_gg = sub.add_parser("gen-goods", help="生成司机商城实物订单与权益卡退款申请")
+    p_gg = sub.add_parser("gen-goods", help="生成商城实物订单与权益卡退款申请")
     p_gg.add_argument("--start", help="起始日期 YYYY-MM-DD")
     p_gg.add_argument("--end", help="结束日期 YYYY-MM-DD")
     p_gg.add_argument("--no-build", action="store_true", help="只写 ODS，不跑 DWD/DWS/ADS")

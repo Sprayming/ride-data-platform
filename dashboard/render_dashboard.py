@@ -35,7 +35,7 @@ _REAL_DQ_TABLES = (
     "dwd_capacity_day",
     "dwd_card_revenue",
     "dwd_coupon_day",
-    "dwd_coupon_driver",
+    "dwd_coupon_buyer",
     "dwd_driver_assessment",
     "dwd_fin_completion",
     "dwd_hourly",
@@ -47,7 +47,7 @@ _REAL_DQ_TABLES = (
 DATASET_SPECS = {
     "real": {
         "title": "真实数据",
-        "description": "运营 Excel 导入 · 2026-01 ~ 2026-10 · 司机商城实物订单与权益卡退款",
+        "description": "运营 Excel 导入 · 2026-01 ~ 2026-10 · 商城实物订单与权益卡退款",
         "job_clause": "j.job_id LIKE 'real_%'",
         "dq_tables": _REAL_DQ_TABLES,
         "lineage_note": "",
@@ -236,7 +236,7 @@ def _build_dataset(conn, key: str) -> dict:
 
 
 def _build_goods(conn) -> dict:
-    """司机商城板块：品类结构、实物子类、运费区分布、权益卡退款。"""
+    """商城板块：品类结构、实物子类、运费区分布、权益卡退款。"""
     categories = _rows(
         conn,
         """
@@ -342,7 +342,7 @@ _TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>网约车电商数据中台 · 数据资产体检</title>
+<title>电商数据中台 · 数据资产体检</title>
 <style>
 :root{
   --bg:#0b0e14; --surface:#141922; --surface-2:#1b2230; --border:#273042;
@@ -435,7 +435,7 @@ tbody tr:last-child td{border-bottom:none}
   <div class="header-inner">
     <div class="header-top">
       <div>
-        <h1>网约车电商数据中台 · 数据资产体检</h1>
+        <h1>电商数据中台 · 数据资产体检</h1>
         <div class="sub" id="subtitle"></div>
       </div>
     </div>
@@ -722,7 +722,7 @@ function ingestTab() {
           <option value="bill">账单对账 bill</option>
           <option value="order">订单 order</option>
           <option value="hourly">分时数据 hourly</option>
-          <option value="coupon_driver">卡券司机明细 coupon_driver</option>
+          <option value="coupon_buyer">卡券买家明细 coupon_buyer</option>
           <option value="marketing">营销数据 marketing</option>
           <option value="revenue">卖卡收入 revenue</option>
         </select>
@@ -992,7 +992,7 @@ function goodsTab() {
 
     <div class="panel">
       <h2>运费区分布</h2>
-      <p class="hint">运费按收货省份判定，与订单归属的业务城市无关（司机可以把机油寄回老家）。
+      <p class="hint">运费按收货省份判定，与订单归属的业务城市无关（买家可以把机油寄回老家）。
         包邮区运费必须为 0、偏远地区运费必须大于 0，两条都是 block 级质量规则。</p>
       ${zoneRows ? `<table><thead><tr><th>运费区</th><th>标识</th><th class="num">订单</th>
         <th class="num">订单占比</th><th class="num">运费收入</th><th class="num">单均运费</th>

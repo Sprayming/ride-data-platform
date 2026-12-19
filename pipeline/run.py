@@ -17,7 +17,7 @@ from .db import connect, init_db
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="pipeline.run", description="网约车数据中台调度入口")
+    parser = argparse.ArgumentParser(prog="pipeline.run", description="电商数据中台调度入口")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init", help="建库建表")

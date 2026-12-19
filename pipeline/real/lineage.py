@@ -29,7 +29,7 @@ EDGES: list[tuple[str, str, str, str]] = [
     (JOB_DWD, "ods_bill_recon", "dwd_bill_recon", "账单对账明细清洗"),
     (JOB_DWD, "ods_order_funnel", "dwd_order_funnel", "订单漏斗清洗"),
     (JOB_DWD, "ods_hourly", "dwd_hourly", "分时汇总清洗"),
-    (JOB_DWD, "ods_coupon_driver", "dwd_coupon_driver", "司机券明细清洗"),
+    (JOB_DWD, "ods_coupon_buyer", "dwd_coupon_buyer", "权益卡买家明细清洗"),
     (JOB_DWD, "ods_marketing", "dwd_marketing", "营销活动清洗"),
     (JOB_DWD, "ods_card_revenue", "dwd_card_revenue", "卖卡收入清洗"),
     (JOB_DWD, "ods_driver_assessment", "dwd_driver_assessment", "司机考核表标准化 + 有效性标记"),
@@ -40,7 +40,7 @@ EDGES: list[tuple[str, str, str, str]] = [
     (JOB_DWS, "dwd_bill_recon", "dws_bill_city_day", "按品牌×城市×日聚合账单对账"),
     (JOB_DWS, "dwd_order_funnel", "dws_order_city_day", "按品牌×城市×日聚合订单漏斗"),
     (JOB_DWS, "dwd_hourly", "dws_hourly_city_day", "按品牌×城市×日聚合分时数据"),
-    (JOB_DWS, "dwd_coupon_driver", "dws_coupon_driver_day", "按城市×日聚合司机券"),
+    (JOB_DWS, "dwd_coupon_buyer", "dws_coupon_buyer_day", "按城市×日×买家聚合权益卡"),
     (JOB_DWS, "dwd_marketing", "dws_marketing_city_day", "按品牌×城市×日聚合营销活动"),
     (JOB_DWS, "dwd_card_revenue", "dws_card_revenue_city_day", "按品牌×城市×日聚合卖卡收入"),
     (JOB_DWS, "dwd_driver_assessment", "dws_driver_assessment_city_day", "按城市×日聚合司机考核"),
@@ -50,12 +50,12 @@ EDGES: list[tuple[str, str, str, str]] = [
     (JOB_ADS, "dws_capacity_city_day", "ads_city_day", "城市日指标：运力维度"),
     (JOB_ADS, "dws_bill_city_day", "ads_bill_city_day", "账单对账指标宽表"),
     (JOB_ADS, "dws_order_city_day", "ads_order_funnel_day", "订单漏斗指标宽表"),
-    (JOB_ADS, "dws_coupon_driver_day", "ads_coupon_driver_day", "司机券指标宽表"),
+    (JOB_ADS, "dws_coupon_buyer_day", "ads_coupon_buyer_day", "权益卡买家指标宽表"),
     (JOB_ADS, "dws_marketing_city_day", "ads_marketing_city_day", "营销活动指标宽表"),
     (JOB_ADS, "dws_card_revenue_city_day", "ads_card_revenue_city_day", "卖卡收入指标宽表"),
     # 司机日事实在真实链路里从 DWD 直出（ads_driver_day），不经过 DWS。
     (JOB_ADS, "dwd_driver_assessment", "ads_driver_day", "司机日事实（DWD 直出）"),
-    # —— 司机商城：实物商品与权益卡退款 ——
+    # —— 商城：实物商品与权益卡退款 ——
     (JOB_DWD, "ods_goods_order", "dwd_goods_order", "实物订单清洗 + 运费区/物流单号校验"),
     (JOB_DWD, "ods_card_refund", "dwd_card_refund", "权益卡退款申请清洗 + 核销校验"),
     (JOB_DWS, "dwd_goods_order", "dws_goods_city_day", "按品牌×城市×品类×运费区聚合实物订单"),

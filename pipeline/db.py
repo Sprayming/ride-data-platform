@@ -13,7 +13,7 @@ from pathlib import Path
 from . import mysql_compat
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DB = ROOT / "data" / "ride_platform.db"
+DEFAULT_DB = ROOT / "data" / "ecom_platform.db"
 
 DDL = [
     # ---------------- ODS 原始层 ----------------

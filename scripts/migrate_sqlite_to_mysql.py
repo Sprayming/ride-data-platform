@@ -1,7 +1,7 @@
 """把现有 SQLite 数据平台整库搬到 MySQL。
 
 用法：
-    export RIDE_DB_URL='mysql://root:ride123456@127.0.0.1:3306/ride_platform'
+    export RIDE_DB_URL='mysql://root:ride123456@127.0.0.1:3306/ecom_platform'
     python scripts/migrate_sqlite_to_mysql.py
 
 只迁移真实链路与元数据表（ods_/dwd_/dws_/ads_/meta_），不动 Excel 原件。
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from pipeline.db import connect, init_db  # noqa: E402
 from pipeline.mysql_compat import is_mysql, mysql_config_from_env  # noqa: E402
 
-SQLITE_PATH = ROOT / "data" / "ride_platform.db"
+SQLITE_PATH = ROOT / "data" / "ecom_platform.db"
 PREFIXES = ("ods_", "dwd_", "dws_", "ads_", "meta_")
 # 旧合成链路表不进入 MySQL（真实链路与单元测试仍用 SQLite）
 LEGACY = {

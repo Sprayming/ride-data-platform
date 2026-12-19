@@ -1,4 +1,4 @@
-# 网约车电商数据中台
+# 电商数据中台
 
 把散落在 9 张运营 Excel 报表里的经营数据，加工成**口径统一、可复算、可追溯**的数据资产，供 NL2SQL 问数、AI Agent 和看板共同消费。
 
@@ -59,7 +59,7 @@
 }
 ```
 
-46 个指标覆盖 9 个主题：`city_day`、`bill_day`、`order_day`（含应答后取消率）、`driver_day`、`marketing_day`、`revenue_day`、`goods_day`（实物商品与运费）、`mall_day`（品类占比）、`refund_day`（权益卡退款）。改口径 = 升版本 + 记变更原因，不直接改公式。
+46 个指标覆盖 9 个主题：`city_day`、`bill_day`、`order_day`（含应答后取消率）、`buyer_day`（权益卡买家）、`marketing_day`、`revenue_day`、`goods_day`（实物商品与运费）、`mall_day`（品类占比）、`refund_day`（权益卡退款）。改口径 = 升版本 + 记变更原因，不直接改公式。
 
 ## 快速开始
 
@@ -78,7 +78,7 @@ python -m pipeline.real.run ingest --excel /path/to/2026版日常数据看板.xl
 # 3. DWD → DWS → ADS，逐日加工并过质量门禁
 python -m pipeline.real.run build
 
-# 4. 司机商城实物订单 + 权益卡退款申请（江浙沪包邮 / 核销后不可退）
+# 4. 商城实物订单 + 权益卡退款申请（江浙沪包邮 / 核销后不可退）
 python -m pipeline.real.run gen-goods
 
 # 5. 三层对账
@@ -101,7 +101,7 @@ python -m pipeline.real.run reconcile
 | `python -m pipeline.real.run lineage` | 登记并查看血缘 |
 | `python -m pipeline.real.run stats` | 各层行数与日期范围 |
 | `python -m pipeline.real.run gen-driver` | 生成司机日事实（考核表模板 + 城市日校准） |
-| `python -m pipeline.real.run gen-goods` | 生成司机商城实物订单与权益卡退款申请，并回填 DWD/DWS/ADS |
+| `python -m pipeline.real.run gen-goods` | 生成商城实物订单与权益卡退款申请，并回填 DWD/DWS/ADS |
 
 合成数据链路（`pipeline.run` / `datagen`）保留作回归夹具，含故意注入的脏数据用于验证门禁。
 
@@ -145,13 +145,13 @@ python -m agent.run "最近数据质量怎么样"          # CLI 取数/运维�
 
 ```bash
 docker compose -f docker-compose.mysql.yml up -d
-export RIDE_DB_URL='mysql://root:ride123456@127.0.0.1:3306/ride_platform'
+export RIDE_DB_URL='mysql://root:ride123456@127.0.0.1:3306/ecom_platform'
 python -m pipeline.real.run init
 python scripts/migrate_sqlite_to_mysql.py      # 可选：整库搬迁
 python -m pipeline.real.run stats
 ```
 
-- 跑批、对账、司机事实生成走同一个 `RIDE_DB_URL`，不设置时回退 SQLite。
+- 跑批、对账、运力事实生成走同一个 `RIDE_DB_URL`，不设置时回退 SQLite。
 - `pipeline/mysql_compat.py` 负责占位符转换、SQLite DDL → MySQL DDL、行对象同时支持下标与列名。
 - 容器首次初始化时通过 `scripts/mysql-init.sql` 建只读账号 `nl2sql_ro`（仅 SELECT），供问数服务连库。
 
@@ -160,24 +160,24 @@ python -m pipeline.real.run stats
 `scripts/sync_ads.py` 把真实 ADS 映射成 `ecom-nl2sql-java` 需要的三张宽表并同步：
 
 ```bash
-python scripts/sync_ads.py                      # 同步到 ecom-nl2sql-java/data/ride_hailing.db
+python scripts/sync_ads.py                      # 同步到 ecom-nl2sql-java/data/ecom_platform.db
 python scripts/sync_ads.py --target /path/x.db
 RIDE_DB_URL=mysql://... python scripts/sync_ads.py --mysql
 ```
 
 | 问数指标 | 真实口径 |
 |---|---|
-| 成交额 / 订单量 / 客单价 | `ads_city_day` 的司机侧 GMV、完单量 |
-| 取消率 | 应答后（司机 + 乘客）取消量 /（完单量 + 取消量） |
+| 成交额 / 订单量 / 客单价 | `ads_city_day` 的出行侧 GMV、完单量 |
+| 取消率 | 应答后（运力方 + 乘客）取消量 /（完单量 + 取消量） |
 | 购卡人数 / 核销人数 / 核销率 | 卡券分天的购卡人数、核销人数，核销率 = 核销人数 / 购卡人数 |
-| 购卡司机数 | 卡券司机明细的去重司机，只覆盖购卡司机 |
+| 购卡用户数 | 权益卡买家明细（源 sheet「卡券司机明细」）的去重买家，只覆盖购卡用户 |
 
 ## 数据验证
 
 | 校验 | 结果 |
 |---|---|
 | ADS ↔ ODS 逐日（完单、GMV） | 69 天全部一致，差异 0 |
-| 券 / 运力 / 漏斗 / 分时 / 司机券 / 营销 / 卖卡 DWS ↔ ODS | 69 天全部一致 |
+| 券 / 运力 / 漏斗 / 分时 / 权益卡买家 / 营销 / 卖卡 DWS ↔ ODS | 69 天全部一致 |
 | 账单 DWS ↔ ODS 逐日 | 284 天全部一致 |
 | 司机日事实 × 城市真实总量 | 1,872 个城市日，单量 / GMV / 抽成 0 差异 |
 | MySQL 迁移 | 2,116,468 行，284 个日期全量重跑，对账与 SQLite 逐项一致 |

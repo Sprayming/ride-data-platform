@@ -212,11 +212,11 @@ DT_RULES = [
         """,
     },
     {
-        "code": "DRV_NEG_AMOUNT",
-        "table": "dwd_coupon_driver",
+        "code": "CARD_BUYER_NEG_AMOUNT",
+        "table": "dwd_coupon_buyer",
         "severity": "block",
-        "desc": "司机券购卡/核销/退款金额为负",
-        "sql": "SELECT COUNT(*) FROM dwd_coupon_driver WHERE dt = ? AND is_valid = 0",
+        "desc": "权益卡购卡/核销/退款金额为负",
+        "sql": "SELECT COUNT(*) FROM dwd_coupon_buyer WHERE dt = ? AND is_valid = 0",
     },
     {
         "code": "MKT_NEG_SUBSIDY",
@@ -416,7 +416,7 @@ def check_dt(conn, dt: str, verbose: bool = False) -> bool:
 REAL_TABLES = (
     "dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
     "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
-    "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
+    "dwd_coupon_buyer", "dwd_marketing", "dwd_card_revenue",
     "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund",
 )
 
@@ -474,15 +474,15 @@ def reconcile(conn, verbose: bool = True) -> bool:
         ("券核销订单", "dws_coupon_city_day", "redeem_orders", "ods_coupon_day", "redeem_orders"),
         ("券售卡收入", "dws_coupon_city_day", "sale_revenue", "ods_coupon_day", "sale_revenue"),
         ("券补贴", "dws_coupon_city_day", "total_subsidy", "ods_coupon_day", "total_subsidy"),
-        ("在线司机", "dws_capacity_city_day", "online_drivers", "ods_capacity", "online_drivers"),
-        ("完单司机", "dws_capacity_city_day", "completed_drivers", "ods_capacity", "completed_drivers"),
+        ("在线运力", "dws_capacity_city_day", "online_drivers", "ods_capacity", "online_drivers"),
+        ("完单运力", "dws_capacity_city_day", "completed_drivers", "ods_capacity", "completed_drivers"),
         ("账单乘客应收", "dws_bill_city_day", "passenger_receivable", "ods_bill_recon", "passenger_receivable"),
-        ("账单司机分成", "dws_bill_city_day", "driver_share", "ods_bill_recon", "driver_share"),
+        ("账单运力分成", "dws_bill_city_day", "driver_share", "ods_bill_recon", "driver_share"),
         ("漏斗发单量", "dws_order_city_day", "request_cnt", "ods_order_funnel", "request_cnt"),
         ("漏斗完单量", "dws_order_city_day", "completed_cnt", "ods_order_funnel", "completed_cnt"),
         ("分时完单量", "dws_hourly_city_day", "completed_cnt", "ods_hourly", "completed_cnt"),
-        ("司机券核销单", "dws_coupon_driver_day", "redeem_orders", "ods_coupon_driver", "redeem_orders"),
-        ("司机券核销额", "dws_coupon_driver_day", "redeem_amount", "ods_coupon_driver", "redeem_amount"),
+        ("权益卡核销单", "dws_coupon_buyer_day", "redeem_orders", "ods_coupon_buyer", "redeem_orders"),
+        ("权益卡核销额", "dws_coupon_buyer_day", "redeem_amount", "ods_coupon_buyer", "redeem_amount"),
         ("营销奖励金额", "dws_marketing_city_day", "reward_amount", "ods_marketing", "reward_amount"),
         ("营销订单GMV", "dws_marketing_city_day", "gmv", "ods_marketing", "gmv"),
         ("卖卡收入", "dws_card_revenue_city_day", "sale_revenue", "ods_card_revenue", "total_sale_revenue"),
@@ -505,21 +505,21 @@ def reconcile(conn, verbose: bool = True) -> bool:
         for r in diff_days[:3]:
             print(f"      !! {r['dt']} DWS={r['dws_v']} ODS={r['ods_v']}")
 
-    # 两个来源交叉校验：司机券明细 vs 卡券分天（同一天核销订单应一致）
+    # 两个来源交叉校验：权益卡买家明细 vs 卡券分天（同一天核销订单应一致）
     cross = conn.execute(
         """
-        SELECT d.dt, ROUND(SUM(d.redeem_orders), 0) AS drv,
+        SELECT d.dt, ROUND(SUM(d.redeem_orders), 0) AS buyers,
                (SELECT ROUND(SUM(c.redeem_orders), 0) FROM dws_coupon_city_day c
                  WHERE c.dt = d.dt) AS city
-        FROM dws_coupon_driver_day d GROUP BY d.dt
+        FROM dws_coupon_buyer_day d GROUP BY d.dt
         """
     ).fetchall()
-    cross_bad = [r for r in cross if r["city"] is not None and abs(r["drv"] - r["city"]) > 2]
+    cross_bad = [r for r in cross if r["city"] is not None and abs(r["buyers"] - r["city"]) > 2]
     bad += len(cross_bad)
     if verbose:
-        print(f"  司机券明细 × 卡券分天 核销订单: {len(cross)} 天, 不一致 {len(cross_bad)} 天")
+        print(f"  权益卡买家明细 × 卡券分天 核销订单: {len(cross)} 天, 不一致 {len(cross_bad)} 天")
     for r in cross_bad[:3]:
-        print(f"      !! {r['dt']} 司机明细={r['drv']} 卡券分天={r['city']}")
+        print(f"      !! {r['dt']} 买家明细={r['buyers']} 卡券分天={r['city']}")
 
     # 司机日事实（合成）↔ 城市真实总量：单量/GMV/抽成必须对齐，在线时长允许 0.5% 误差
     drv = conn.execute(

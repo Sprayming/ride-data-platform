@@ -19,10 +19,10 @@ SUBJECT_TABLE = {
     "city_day": "ads_city_day",
     "bill_day": "ads_bill_city_day",
     "order_day": "ads_order_funnel_day",
-    "driver_day": "ads_coupon_driver_day",
+    "buyer_day": "ads_coupon_buyer_day",
     "marketing_day": "ads_marketing_city_day",
     "revenue_day": "ads_card_revenue_city_day",
-    # 司机商城：实物商品、商城品类、权益卡退款
+    # 商城：实物商品、商城品类、权益卡退款
     "goods_day": "ads_goods_city_day",
     "mall_day": "ads_mall_category_day",
     "refund_day": "ads_card_refund_city_day",
@@ -40,7 +40,7 @@ GROUP_EXPR = {
     "city": "t.city_id",
     "brand": "t.brand",
     "tsh_level": "t.tsh_level",
-    "driver_level": "t.driver_level",
+    "buyer_level": "t.buyer_level",
     "coupon_type": "t.coupon_type",
     # 商品品类与运费区（司机商城）
     "category": "t.category",
@@ -50,7 +50,7 @@ GROUP_EXPR = {
 
 # 真实链路没有城市维表，直接用城市名作为分组列
 CITY_NAME_SUBJECTS = {
-    "city_day", "bill_day", "order_day", "driver_day", "marketing_day", "revenue_day",
+    "city_day", "bill_day", "order_day", "buyer_day", "marketing_day", "revenue_day",
     "goods_day", "mall_day", "refund_day",
 }
 

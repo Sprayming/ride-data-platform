@@ -30,7 +30,7 @@ REAL_DQ_TABLES = (
     "dwd_capacity_day",
     "dwd_card_revenue",
     "dwd_coupon_day",
-    "dwd_coupon_driver",
+    "dwd_coupon_buyer",
     "dwd_driver_assessment",
     "dwd_fin_completion",
     "dwd_hourly",

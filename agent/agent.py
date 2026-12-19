@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TRACE_DIR = ROOT / "data" / "agent_trace"
 MAX_STEPS = 4
 
-SYSTEM = """你是网约车数据中台的取数/运维助手。
+SYSTEM = """你是电商数据中台的取数/运维助手。
 可用工具（JSON schema）：
 {specs}
 

@@ -64,10 +64,10 @@ HOURLY_COLS = [
     "serving_drivers", "load_rate", "gmv", "online_hours",
     "src_sheet", "src_row", "loaded_at",
 ]
-COUPON_DRIVER_COLS = [
-    "dt", "city_name", "brand", "driver_id", "driver_name", "driver_phone", "tsh_level",
+COUPON_BUYER_COLS = [
+    "dt", "city_name", "brand", "buyer_id", "buyer_name", "buyer_phone", "tsh_level",
     "product_id", "product_name", "card_start", "card_end", "card_tags", "card_type",
-    "creator", "scene", "driver_level", "buy_amount", "redeem_orders", "driver_gmv",
+    "creator", "scene", "buyer_level", "buy_amount", "redeem_orders", "driver_gmv",
     "online_minutes", "peak_online_minutes", "redeem_amount", "cancel_b_rate",
     "cancel_c_rate", "refund_amount", "src_sheet", "src_row", "loaded_at",
 ]
@@ -98,7 +98,7 @@ TABLES = {
     "bill": ("ods_bill_recon", BILL_COLS),
     "order": ("ods_order_funnel", ORDER_COLS),
     "hourly": ("ods_hourly", HOURLY_COLS),
-    "coupon_driver": ("ods_coupon_driver", COUPON_DRIVER_COLS),
+    "coupon_buyer": ("ods_coupon_buyer", COUPON_BUYER_COLS),
     "marketing": ("ods_marketing", MARKETING_COLS),
     "revenue": ("ods_card_revenue", REVENUE_COLS),
 }
@@ -110,7 +110,7 @@ JOB = {
     "bill": "real_ods_bill_recon",
     "order": "real_ods_order_funnel",
     "hourly": "real_ods_hourly",
-    "coupon_driver": "real_ods_coupon_driver",
+    "coupon_buyer": "real_ods_coupon_buyer",
     "marketing": "real_ods_marketing",
     "revenue": "real_ods_card_revenue",
 }
@@ -236,8 +236,8 @@ def _load_hourly(wb, by_norm):
         )
 
 
-def _load_coupon_driver(wb, by_norm):
-    for row_no, v in source.iter_sheet(wb, by_norm, "coupon_driver"):
+def _load_coupon_buyer(wb, by_norm):
+    for row_no, v in source.iter_sheet(wb, by_norm, "coupon_buyer"):
         dt = as_date(v[0])
         city = text(v[1])
         if not dt or not city:
@@ -248,7 +248,7 @@ def _load_coupon_driver(wb, by_norm):
             text(v[12]), text(v[13]), text(v[14]), text(v[15]),
             num(v[16]), num(v[17]), num(v[18]), num(v[19]), num(v[20]), num(v[21]),
             num(v[22]), num(v[23]), num(v[24]),
-            SRC_SHEET["coupon_driver"], row_no, _now(),
+            SRC_SHEET["coupon_buyer"], row_no, _now(),
         )
 
 
@@ -293,7 +293,7 @@ def _load_revenue(wb, by_norm):
 LOADERS["bill"] = _load_bill
 LOADERS["order"] = _load_order
 LOADERS["hourly"] = _load_hourly
-LOADERS["coupon_driver"] = _load_coupon_driver
+LOADERS["coupon_buyer"] = _load_coupon_buyer
 LOADERS["marketing"] = _load_marketing
 LOADERS["revenue"] = _load_revenue
 

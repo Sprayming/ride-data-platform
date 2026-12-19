@@ -8,7 +8,7 @@
     python scripts/sync_ads.py --target /path/x.db
     RIDE_DB_URL=mysql://... python scripts/sync_ads.py --mysql   # 同步到 MySQL
 
-注意：SQLite 模式下 ride 项目的库是打进 Docker 镜像的，同步后需要重新 build 才生效；
+注意：SQLite 模式下问数项目的库是打进 Docker 镜像的，同步后需要重新 build 才生效；
 MySQL 模式下问数服务直接读 MySQL，无需重新打包数据文件。
 """
 
@@ -24,8 +24,8 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline.mysql_compat import connect_mysql, mysql_config_from_env, to_mysql_ddl
 
-SOURCE = ROOT / "data" / "ride_platform.db"
-DEFAULT_TARGET = ROOT.parent / "ecom-nl2sql-java" / "data" / "ride_hailing.db"
+SOURCE = ROOT / "data" / "ecom_platform.db"
+DEFAULT_TARGET = ROOT.parent / "ecom-nl2sql-java" / "data" / "ecom_platform.db"
 
 TABLES = [
     "ads_city_day_metric",
@@ -96,7 +96,7 @@ ADAPTER_SQL = [
     """
     INSERT INTO ads_driver_day_metric
     SELECT
-        dt, driver_id, city_name, city_name,
+        dt, buyer_id, city_name, city_name,
         tsh_level, tsh_level,
         ROUND(redeem_orders, 2),
         ROUND(redeem_gmv, 2),
@@ -106,7 +106,7 @@ ADAPTER_SQL = [
         ROUND(buy_amount, 2),
         ROUND(refund_amount, 2),
         ROUND(online_hours, 2)
-    FROM ads_coupon_driver_day
+    FROM ads_coupon_buyer_day
     """,
 
     "DROP TABLE IF EXISTS ads_coupon_day_metric",
@@ -195,7 +195,7 @@ def sync_mysql() -> None:
     """把三张适配宽表同步到 MySQL（RIDE_DB_URL）。"""
     cfg = mysql_config_from_env()
     if not cfg:
-        raise SystemExit("请先设置 RIDE_DB_URL，例如 mysql://root:ride123456@127.0.0.1:3306/ride_platform")
+        raise SystemExit("请先设置 RIDE_DB_URL，例如 mysql://root:ride123456@127.0.0.1:3306/ecom_platform")
     if not SOURCE.exists():
         raise SystemExit(f"源库不存在: {SOURCE}")
 

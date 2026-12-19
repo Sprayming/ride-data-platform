@@ -1,11 +1,11 @@
 """生成实物商品订单与权益卡退款申请（司机商城）。
 
-真实 Excel 只覆盖权益卡与网约车运营数据，没有任何实物商品与物流字段。
-这里按「真实城市日 × 真实司机」造两份事实：
-- ods_goods_order：司机购买玻璃水/毛巾/手机支架/机油的订单，收货省份决定运费区；
+真实 Excel 只覆盖权益卡与出行运营数据，没有任何实物商品与物流字段。
+这里按「真实城市日 × 真实买家」造两份事实：
+- ods_goods_order：买家购买玻璃水/毛巾/手机支架/机油的订单，收货省份决定运费区；
 - ods_card_refund：权益卡退款申请，已核销的申请一律拒绝（核销后不可退）。
 
-原则与 driver_gen 一致：只借真实维度（品牌×城市×日、司机 id、城市 GMV 量级），
+原则与 driver_gen 一致：只借真实维度（品牌×城市×日、买家 id、城市 GMV 量级），
 金额与规则由代码生成，data_source 明确标注为合成，不冒充源表。
 
 用法：
@@ -212,8 +212,8 @@ def _build_card_refunds(conn, dt: str, brand: str, city_name: str) -> list[tuple
     """权益卡退款申请：已核销 → 拒绝退款；未核销 → 通过。"""
     rows = conn.execute(
         """
-        SELECT driver_id, product_id, product_name, buy_amount, redeem_orders
-        FROM ods_coupon_driver
+        SELECT buyer_id, product_id, product_name, buy_amount, redeem_orders
+        FROM ods_coupon_buyer
         WHERE dt = ? AND city_name = ? AND brand = ?
           AND COALESCE(buy_amount, 0) > 0
         ORDER BY load_id LIMIT 40

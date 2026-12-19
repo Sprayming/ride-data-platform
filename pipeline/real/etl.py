@@ -185,14 +185,14 @@ FROM (
 ) AS t
 """
 
-SQL_DWD_COUPON_DRIVER = """
-INSERT INTO dwd_coupon_driver (
-    src_load_id, dt, city_name, brand, driver_id, driver_level, tsh_level,
+SQL_DWD_COUPON_BUYER = """
+INSERT INTO dwd_coupon_buyer (
+    src_load_id, dt, city_name, brand, buyer_id, buyer_level, tsh_level,
     buy_amount, redeem_orders, driver_gmv, redeem_amount, refund_amount,
     online_minutes, peak_online_minutes, is_valid, invalid_reason
 )
 SELECT
-    load_id, dt, city_name, brand, driver_id, driver_level, tsh_level,
+    load_id, dt, city_name, brand, buyer_id, buyer_level, tsh_level,
     COALESCE(buy_amount, 0), COALESCE(redeem_orders, 0), COALESCE(driver_gmv, 0),
     COALESCE(redeem_amount, 0), COALESCE(refund_amount, 0),
     COALESCE(online_minutes, 0), COALESCE(peak_online_minutes, 0),
@@ -206,7 +206,7 @@ FROM (
             WHEN COALESCE(redeem_orders, 0) < 0 THEN 'NEG_ORDERS'
             ELSE NULL
         END AS reason
-    FROM ods_coupon_driver
+    FROM ods_coupon_buyer
     WHERE dt = ?
 ) AS t
 """
@@ -422,14 +422,14 @@ WHERE dt = ? AND is_valid = 1
 GROUP BY dt, brand, city_name
 """
 
-SQL_DWS_DRIVER = """
-INSERT INTO dws_coupon_driver_day (
-    dt, brand, city_name, driver_id, driver_level, tsh_level, coupon_cnt,
+SQL_DWS_COUPON_BUYER = """
+INSERT INTO dws_coupon_buyer_day (
+    dt, brand, city_name, buyer_id, buyer_level, tsh_level, coupon_cnt,
     buy_amount, redeem_orders, redeem_gmv, redeem_amount, refund_amount,
     online_minutes, peak_online_minutes
 )
-SELECT dt, brand, city_name, driver_id,
-       MAX(driver_level), MAX(tsh_level),
+SELECT dt, brand, city_name, buyer_id,
+       MAX(buyer_level), MAX(tsh_level),
        COUNT(*),
        ROUND(SUM(buy_amount), 2),
        ROUND(SUM(redeem_orders), 2),
@@ -438,9 +438,9 @@ SELECT dt, brand, city_name, driver_id,
        ROUND(SUM(refund_amount), 2),
        ROUND(SUM(online_minutes), 2),
        ROUND(SUM(peak_online_minutes), 2)
-FROM dwd_coupon_driver
+FROM dwd_coupon_buyer
 WHERE dt = ? AND is_valid = 1
-GROUP BY dt, brand, city_name, driver_id
+GROUP BY dt, brand, city_name, buyer_id
 """
 
 SQL_DWS_MARKETING = """
@@ -571,17 +571,17 @@ FROM dws_order_city_day
 WHERE dt = ?
 """
 
-SQL_ADS_DRIVER = """
-INSERT INTO ads_coupon_driver_day (
-    dt, brand, city_name, driver_id, driver_level, tsh_level, coupon_cnt,
+SQL_ADS_COUPON_BUYER = """
+INSERT INTO ads_coupon_buyer_day (
+    dt, brand, city_name, buyer_id, buyer_level, tsh_level, coupon_cnt,
     buy_amount, redeem_orders, redeem_gmv, redeem_amount, refund_amount,
     online_hours, peak_online_hours
 )
-SELECT dt, brand, city_name, driver_id, driver_level, tsh_level, coupon_cnt,
+SELECT dt, brand, city_name, buyer_id, buyer_level, tsh_level, coupon_cnt,
        buy_amount, redeem_orders, redeem_gmv, redeem_amount, refund_amount,
        ROUND(online_minutes / 60.0, 2),
        ROUND(peak_online_minutes / 60.0, 2)
-FROM dws_coupon_driver_day
+FROM dws_coupon_buyer_day
 WHERE dt = ?
 """
 
@@ -823,7 +823,7 @@ def run_dwd(conn, dt: str) -> int:
     t0 = time.time()
     for table in ("dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
                   "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
-                  "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
+                  "dwd_coupon_buyer", "dwd_marketing", "dwd_card_revenue",
                   "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund"):
         conn.execute(f"DELETE FROM {table} WHERE dt = ?", (dt,))
     conn.execute(SQL_DWD_FIN, (dt,))
@@ -832,7 +832,7 @@ def run_dwd(conn, dt: str) -> int:
     conn.execute(SQL_DWD_BILL, (dt,))
     conn.execute(SQL_DWD_ORDER, (dt,))
     conn.execute(SQL_DWD_HOURLY, (dt,))
-    conn.execute(SQL_DWD_COUPON_DRIVER, (dt,))
+    conn.execute(SQL_DWD_COUPON_BUYER, (dt,))
     conn.execute(SQL_DWD_MARKETING, (dt,))
     conn.execute(SQL_DWD_CARD_REV, (dt,))
     conn.execute(SQL_DWD_DRIVER_ASM, (dt,))
@@ -840,7 +840,7 @@ def run_dwd(conn, dt: str) -> int:
     conn.execute(SQL_DWD_CARD_REFUND, (dt,))
     tables = ("dwd_fin_completion", "dwd_coupon_day", "dwd_capacity_day",
               "dwd_bill_recon", "dwd_order_funnel", "dwd_hourly",
-              "dwd_coupon_driver", "dwd_marketing", "dwd_card_revenue",
+              "dwd_coupon_buyer", "dwd_marketing", "dwd_card_revenue",
               "dwd_driver_assessment", "dwd_goods_order", "dwd_card_refund")
     n = sum(
         conn.execute(f"SELECT COUNT(*) FROM {t} WHERE dt = ?", (dt,)).fetchone()[0]
@@ -855,7 +855,7 @@ def run_dws(conn, dt: str) -> int:
     t0 = time.time()
     tables = ("dws_fin_city_day", "dws_coupon_city_day", "dws_capacity_city_day",
               "dws_bill_city_day", "dws_order_city_day", "dws_hourly_city_day",
-              "dws_coupon_driver_day", "dws_marketing_city_day", "dws_card_revenue_city_day",
+              "dws_coupon_buyer_day", "dws_marketing_city_day", "dws_card_revenue_city_day",
               "dws_driver_assessment_city_day", "dws_goods_city_day",
               "dws_card_refund_city_day")
     for table in tables:
@@ -866,7 +866,7 @@ def run_dws(conn, dt: str) -> int:
     conn.execute(SQL_DWS_BILL, (dt,))
     conn.execute(SQL_DWS_ORDER, (dt,))
     conn.execute(SQL_DWS_HOURLY, (dt,))
-    conn.execute(SQL_DWS_DRIVER, (dt,))
+    conn.execute(SQL_DWS_COUPON_BUYER, (dt,))
     conn.execute(SQL_DWS_MARKETING, (dt,))
     conn.execute(SQL_DWS_CARD_REV, (dt,))
     conn.execute(SQL_DWS_DRIVER_ASM, (dt,))
@@ -884,7 +884,7 @@ def run_dws(conn, dt: str) -> int:
 def run_ads(conn, dt: str) -> int:
     t0 = time.time()
     for table in ("ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
-                  "ads_coupon_driver_day", "ads_marketing_city_day",
+                  "ads_coupon_buyer_day", "ads_marketing_city_day",
                   "ads_card_revenue_city_day", "ads_driver_day",
                   "ads_goods_city_day", "ads_card_refund_city_day",
                   "ads_mall_category_day"):
@@ -892,7 +892,7 @@ def run_ads(conn, dt: str) -> int:
     conn.execute(SQL_ADS_DAY, (dt, dt, dt))
     conn.execute(SQL_ADS_BILL, (dt,))
     conn.execute(SQL_ADS_FUNNEL, (dt,))
-    conn.execute(SQL_ADS_DRIVER, (dt,))
+    conn.execute(SQL_ADS_COUPON_BUYER, (dt,))
     conn.execute(SQL_ADS_MARKETING, (dt,))
     conn.execute(SQL_ADS_CARD_REV, (dt,))
     conn.execute(SQL_ADS_DRIVER_ASM, (dt,))
@@ -900,7 +900,7 @@ def run_ads(conn, dt: str) -> int:
     conn.execute(SQL_ADS_CARD_REFUND, (dt,))
     conn.execute(SQL_ADS_MALL, (dt, dt, dt, dt, dt))
     tables = ("ads_city_day", "ads_bill_city_day", "ads_order_funnel_day",
-              "ads_coupon_driver_day", "ads_marketing_city_day",
+              "ads_coupon_buyer_day", "ads_marketing_city_day",
               "ads_card_revenue_city_day", "ads_driver_day",
               "ads_goods_city_day", "ads_card_refund_city_day",
               "ads_mall_category_day")
@@ -967,7 +967,7 @@ def all_dts(conn) -> list[str]:
         UNION SELECT dt FROM ods_bill_recon
         UNION SELECT dt FROM ods_order_funnel
         UNION SELECT dt FROM ods_hourly
-        UNION SELECT dt FROM ods_coupon_driver
+        UNION SELECT dt FROM ods_coupon_buyer
         UNION SELECT dt FROM ods_marketing
         UNION SELECT dt FROM ods_card_revenue
         UNION SELECT dt FROM ods_driver_assessment

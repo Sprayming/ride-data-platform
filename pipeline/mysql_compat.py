@@ -55,7 +55,7 @@ def mysql_config_from_env() -> dict | None:
             "port": u.port or 3306,
             "user": unquote(u.username or "root"),
             "password": unquote(u.password or ""),
-            "database": (u.path or "/ride_platform").lstrip("/"),
+            "database": (u.path or "/ecom_platform").lstrip("/"),
         }
 
     backend = os.getenv("RIDE_DB_BACKEND", "").strip().lower()
@@ -65,7 +65,7 @@ def mysql_config_from_env() -> dict | None:
             "port": int(os.getenv("MYSQL_PORT", "3306")),
             "user": os.getenv("MYSQL_USER", "root"),
             "password": os.getenv("MYSQL_PASSWORD", ""),
-            "database": os.getenv("MYSQL_DATABASE", "ride_platform"),
+            "database": os.getenv("MYSQL_DATABASE", "ecom_platform"),
         }
     return None
 

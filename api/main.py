@@ -34,7 +34,7 @@ from pydantic import BaseModel
 from pipeline import etl_ods, registry
 from pipeline.db import connect, now, record_run
 
-app = FastAPI(title="网约车数据中台 · 指标服务", version="1.0.0")
+app = FastAPI(title="电商数据中台 · 指标服务", version="1.0.0")
 
 # 看板是静态页（8012），入库表单要跨端口调用本服务（8090）。
 app.add_middleware(
@@ -73,7 +73,7 @@ def health() -> dict:
         day_rows = conn.execute("SELECT COUNT(*) FROM ads_city_day").fetchone()[0]
         bill_rows = conn.execute("SELECT COUNT(*) FROM ads_bill_city_day").fetchone()[0]
         funnel_rows = conn.execute("SELECT COUNT(*) FROM ads_order_funnel_day").fetchone()[0]
-        driver_rows = conn.execute("SELECT COUNT(*) FROM ads_coupon_driver_day").fetchone()[0]
+        coupon_buyer_rows = conn.execute("SELECT COUNT(*) FROM ads_coupon_buyer_day").fetchone()[0]
         mkt_rows = conn.execute("SELECT COUNT(*) FROM ads_marketing_city_day").fetchone()[0]
         rev_rows = conn.execute("SELECT COUNT(*) FROM ads_card_revenue_city_day").fetchone()[0]
         rng = conn.execute("SELECT MIN(dt), MAX(dt) FROM ads_city_day").fetchone()
@@ -85,7 +85,7 @@ def health() -> dict:
         "ads_city_day_rows": day_rows,
         "ads_bill_rows": bill_rows,
         "ads_funnel_rows": funnel_rows,
-        "ads_driver_rows": driver_rows,
+        "ads_coupon_buyer_rows": coupon_buyer_rows,
         "ads_marketing_rows": mkt_rows,
         "ads_card_revenue_rows": rev_rows,
         "date_range": [rng[0], rng[1]],
@@ -103,7 +103,7 @@ def metrics(
     metric: str = Query(..., description="指标 id，如 gmv / cancel_rate"),
     start: str = Query(..., description="开始日期 YYYY-MM-DD"),
     end: str = Query(..., description="结束日期 YYYY-MM-DD"),
-    group_by: str = Query("day", description="day / month / city / driver_level / coupon_type"),
+    group_by: str = Query("day", description="day / month / city / buyer_level / coupon_type"),
 ) -> dict:
     try:
         return registry.query(metric, start, end, group_by)
@@ -182,7 +182,7 @@ _REAL_DQ_TABLES = (
     "dwd_capacity_day",
     "dwd_card_revenue",
     "dwd_coupon_day",
-    "dwd_coupon_driver",
+    "dwd_coupon_buyer",
     "dwd_driver_assessment",
     "dwd_fin_completion",
     "dwd_hourly",
@@ -197,7 +197,7 @@ _SYNTHETIC_DQ_TABLES = ("dwd_order_detail", "dws_city_day")
 _DATASETS = {
     "real": {
         "title": "真实数据",
-        "description": "运营 Excel 导入，2026-01 ~ 2026-10；含司机商城实物订单与权益卡退款",
+        "description": "运营 Excel 导入，2026-01 ~ 2026-10；含商城实物订单与权益卡退款",
     },
     "synthetic": {
         "title": "合成数据",

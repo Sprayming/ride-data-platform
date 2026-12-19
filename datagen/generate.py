@@ -335,7 +335,7 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成网约车合成数据")
+    parser = argparse.ArgumentParser(description="生成电商数据中台合成数据")
     parser.add_argument("--start", default="2026-09-01")
     parser.add_argument("--end", default="2026-11-30")
     parser.add_argument("--seed", type=int, default=42)
