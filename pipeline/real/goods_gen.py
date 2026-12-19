@@ -26,7 +26,7 @@ SEED = "goods-2026"
 LOCAL_RATIO, FREE_RATIO, REMOTE_RATIO = 45, 65, 80
 
 SKU_MIX = [
-    # (实物子类, 累计概率上限)
+    # (实物子类, 累计概率上限) —— 仅旧 4 SKU 配置时兜底，正常按 heat 权重选
     ("玻璃水", 38),
     ("毛巾", 62),
     ("手机支架", 84),
@@ -86,19 +86,24 @@ def _pick(items: Iterable, h: int):
     return items[h % len(items)]
 
 
+_PRODUCTS: list[dict] | None = None
+
+
 def physical_products() -> list[dict]:
-    out = []
-    for i, sku in enumerate(product.physical_skus(), start=1):
-        out.append(
+    global _PRODUCTS
+    if _PRODUCTS is None:
+        _PRODUCTS = [
             {
-                "product_id": f"PHY{i:03d}",
-                "product_name": sku["sub_category"],
+                "product_id": sku["sku_id"],
+                "product_name": sku["product_name"],
                 "sub_category": sku["sub_category"],
                 "unit_price": sku["unit_price"],
                 "weight_g": sku["weight_g"],
+                "heat": sku["heat"],
             }
-        )
-    return out
+            for sku in product.physical_skus()
+        ]
+    return _PRODUCTS
 
 
 def sync_dim_product(conn) -> int:
@@ -162,16 +167,27 @@ def _receiver_province(order_key: tuple, local_province: str) -> str:
 
 
 def _sku_for(order_key: tuple) -> dict:
-    threshold = _h(*order_key, "sku") % 100
-    sub = SKU_MIX[-1][0]
-    for name, upper in SKU_MIX:
-        if threshold < upper:
-            sub = name
-            break
-    for sku in physical_products():
-        if sku["sub_category"] == sub:
+    """按 SKU 热度加权选品：热销（玻璃水/毛巾/支架/机油）权重高，长尾权重点 1。"""
+    skus = physical_products()
+    if len(skus) <= len(SKU_MIX):
+        threshold = _h(*order_key, "sku") % 100
+        sub = SKU_MIX[-1][0]
+        for name, upper in SKU_MIX:
+            if threshold < upper:
+                sub = name
+                break
+        for sku in skus:
+            if sku["sub_category"] == sub:
+                return sku
+        return skus[0]
+    total = sum(s["heat"] for s in skus)
+    threshold = _h(*order_key, "sku") % total
+    acc = 0
+    for sku in skus:
+        acc += sku["heat"]
+        if threshold < acc:
             return sku
-    return physical_products()[0]
+    return skus[0]
 
 
 def _build_goods_order(dt: str, brand: str, city_name: str, driver_id: str, idx: int) -> tuple:
@@ -238,7 +254,7 @@ def _build_card_refunds(conn, dt: str, brand: str, city_name: str) -> list[tuple
         out.append(
             (
                 f"RF{dt.replace('-', '')}{_h(dt, city_name, i, 'rid') % 10 ** 8:08d}",
-                dt, brand, city_name, row["driver_id"], row["product_id"],
+                dt, brand, city_name, row["buyer_id"], row["product_id"],
                 row["product_name"], buy, redeemed, amount, status, reason,
                 applied, handled, "synthetic_card_refund", now(),
             )

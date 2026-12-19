@@ -273,10 +273,17 @@ def _build_goods(conn) -> dict:
     skus = _rows(
         conn,
         """
-        SELECT category, sub_category, COUNT(*) AS product_cnt
+        SELECT category, COUNT(*) AS product_cnt, COUNT(DISTINCT sub_category) AS sub_cnt
         FROM dim_product
-        GROUP BY category, sub_category
-        ORDER BY category, product_cnt DESC
+        GROUP BY category
+        """,
+    )
+    sku_top = _rows(
+        conn,
+        """
+        SELECT sub_category, COUNT(*) AS product_cnt
+        FROM dim_product WHERE category = 'physical'
+        GROUP BY sub_category ORDER BY product_cnt DESC, sub_category LIMIT 10
         """,
     )
 
@@ -323,6 +330,7 @@ def _build_goods(conn) -> dict:
         "categories": categories,
         "sub_categories": sub_categories,
         "skus": skus,
+        "sku_top": sku_top,
         "zones": zones,
         "summary": summary,
         "totals": {
@@ -941,9 +949,10 @@ function goodsTab() {
   </tr>`).join("");
   const skuRows = (g.skus || []).map(r => `<tr>
     <td>${r.category === "virtual" ? "虚拟权益" : "实物商品"}</td>
-    <td>${esc(r.sub_category)}</td>
+    <td class="num">${num(r.sub_cnt)}</td>
     <td class="num">${num(r.product_cnt)}</td>
   </tr>`).join("");
+  const skuTopText = (g.sku_top || []).map(r => `${esc(r.sub_category)} ${num(r.product_cnt)}`).join(" · ");
   const subRows = (g.sub_categories || []).map(r => `<tr>
     <td>${esc(r.sub_category)}</td>
     <td class="num">${num(r.order_cnt)}</td>
@@ -988,11 +997,12 @@ function goodsTab() {
     </div>
 
     <div class="panel">
-      <h2>SKU 结构（8 个）</h2>
-      <p class="hint">虚拟权益固定 4 个 SKU：免佣卡、飞涨卡、周卡、月卡；实物固定 4 个 SKU。
-        卡券分天里 1.3 万个按城市/批次生成的商品 id 会按命名规则归并到这 4 个虚拟 SKU。</p>
-      <table><thead><tr><th>品类</th><th>SKU</th><th class="num">商品 id 数</th></tr></thead>
+      <h2>SKU 结构（107 个）</h2>
+      <p class="hint">虚拟权益 4 个 SKU：免佣卡、飞涨卡、周卡、月卡；实物 103 个 SKU，覆盖清洁养护、车内用品、电子电器、安全应急、轮胎轮毂、维修保养六类汽车周边。
+        卡券分天里 1.3 万个按城市/批次生成的商品 id 会归并到 4 个虚拟 SKU。</p>
+      <table><thead><tr><th>品类</th><th class="num">SKU 数</th><th class="num">商品 id 数</th></tr></thead>
         <tbody>${skuRows}</tbody></table>
+      <p class="hint">实物品名 Top10：${skuTopText}</p>
     </div>
 
     <div class="panel">

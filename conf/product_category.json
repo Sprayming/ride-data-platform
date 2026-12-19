@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updated_at": "2026-12-19",
-  "note": "商城商品目录：虚拟权益只有 4 个 SKU（免佣卡、飞涨卡、周卡、月卡），命名带周卡/月卡前缀的按时长卡优先归集；实物商品 4 个 SKU（玻璃水、毛巾、手机支架、机油）必须走物流。匹配按 priority 高优先、同优先级取最长关键字。",
+  "note": "商城商品目录：虚拟权益 4 个 SKU（免佣卡、飞涨卡、周卡、月卡）；实物商品 103 个 SKU（清洁养护、车内用品、电子电器、安全应急、轮胎轮毂、维修保养六类汽车周边），必须走物流。匹配按 priority 高优先、同优先级取最长关键字；实物以 physical_skus 清单为准。",
   "sku_count": {
     "virtual": 4,
-    "physical": 4,
-    "total": 8
+    "physical": 103,
+    "total": 107
   },
   "categories": {
     "virtual": {
@@ -21,52 +21,74 @@
   },
   "rules": [
     {
-      "match": ["周卡"],
+      "match": [
+        "周卡"
+      ],
       "priority": 90,
       "category": "virtual",
       "sub_category": "周卡"
     },
     {
-      "match": ["月卡"],
+      "match": [
+        "月卡"
+      ],
       "priority": 90,
       "category": "virtual",
       "sub_category": "月卡"
     },
     {
-      "match": ["免佣卡", "免佣", "夜班卡", "白班卡", "时段卡"],
+      "match": [
+        "免佣卡",
+        "免佣",
+        "夜班卡",
+        "白班卡",
+        "时段卡"
+      ],
       "priority": 50,
       "category": "virtual",
       "sub_category": "免佣卡"
     },
     {
-      "match": ["飞涨卡", "飞涨"],
+      "match": [
+        "飞涨卡",
+        "飞涨"
+      ],
       "priority": 40,
       "category": "virtual",
       "sub_category": "飞涨卡"
     },
     {
-      "match": ["玻璃水"],
+      "match": [
+        "玻璃水"
+      ],
       "category": "physical",
       "sub_category": "玻璃水",
       "unit_price": 19.9,
       "weight_g": 2000
     },
     {
-      "match": ["毛巾"],
+      "match": [
+        "毛巾"
+      ],
       "category": "physical",
       "sub_category": "毛巾",
       "unit_price": 12.5,
       "weight_g": 200
     },
     {
-      "match": ["手机支架", "支架"],
+      "match": [
+        "手机支架",
+        "支架"
+      ],
       "category": "physical",
       "sub_category": "手机支架",
       "unit_price": 39.0,
       "weight_g": 350
     },
     {
-      "match": ["机油"],
+      "match": [
+        "机油"
+      ],
       "category": "physical",
       "sub_category": "机油",
       "unit_price": 168.0,
@@ -76,5 +98,831 @@
   "default": {
     "category": "virtual",
     "sub_category": "免佣卡"
-  }
+  },
+  "physical_skus": [
+    {
+      "sku_id": "PHY001",
+      "product_name": "玻璃水 2L 四季通用",
+      "sub_category": "玻璃水",
+      "unit_price": 19.9,
+      "weight_g": 2000,
+      "heat": 10
+    },
+    {
+      "sku_id": "PHY002",
+      "product_name": "玻璃水 -25℃ 防冻型",
+      "sub_category": "玻璃水",
+      "unit_price": 25.9,
+      "weight_g": 2000,
+      "heat": 8
+    },
+    {
+      "sku_id": "PHY003",
+      "product_name": "洗车毛巾 40×40 加厚",
+      "sub_category": "毛巾",
+      "unit_price": 12.5,
+      "weight_g": 200,
+      "heat": 9
+    },
+    {
+      "sku_id": "PHY004",
+      "product_name": "洗车毛巾 60×160 擦车巾",
+      "sub_category": "毛巾",
+      "unit_price": 19.9,
+      "weight_g": 380,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY005",
+      "product_name": "洗车液 1L 高泡型",
+      "sub_category": "洗车液",
+      "unit_price": 29.9,
+      "weight_g": 1100,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY006",
+      "product_name": "洗车液 4L 浓缩型",
+      "sub_category": "洗车液",
+      "unit_price": 69.0,
+      "weight_g": 4200,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY007",
+      "product_name": "轮胎光亮剂 500ml",
+      "sub_category": "轮胎光亮剂",
+      "unit_price": 25.0,
+      "weight_g": 560,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY008",
+      "product_name": "轮毂清洁剂 500ml",
+      "sub_category": "轮毂清洁剂",
+      "unit_price": 28.0,
+      "weight_g": 560,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY009",
+      "product_name": "虫胶去除剂 300ml",
+      "sub_category": "虫胶去除剂",
+      "unit_price": 22.0,
+      "weight_g": 350,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY010",
+      "product_name": "柏油沥青清洗剂 300ml",
+      "sub_category": "柏油清洗剂",
+      "unit_price": 21.0,
+      "weight_g": 350,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY011",
+      "product_name": "内饰泡沫清洁剂 500ml",
+      "sub_category": "内饰清洁剂",
+      "unit_price": 26.0,
+      "weight_g": 560,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY012",
+      "product_name": "真皮座椅护理剂 300ml",
+      "sub_category": "真皮护理剂",
+      "unit_price": 45.0,
+      "weight_g": 360,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY013",
+      "product_name": "表板蜡 450ml",
+      "sub_category": "表板蜡",
+      "unit_price": 24.0,
+      "weight_g": 420,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY014",
+      "product_name": "车漆镀晶套装",
+      "sub_category": "镀晶",
+      "unit_price": 168.0,
+      "weight_g": 900,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY015",
+      "product_name": "车漆镀膜剂 300ml",
+      "sub_category": "车漆镀膜",
+      "unit_price": 88.0,
+      "weight_g": 380,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY016",
+      "product_name": "玻璃镀膜驱水剂 200ml",
+      "sub_category": "玻璃镀膜",
+      "unit_price": 39.0,
+      "weight_g": 260,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY017",
+      "product_name": "玻璃防雾剂 300ml",
+      "sub_category": "除雾剂",
+      "unit_price": 23.0,
+      "weight_g": 330,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY018",
+      "product_name": "玻璃防雨剂 200ml",
+      "sub_category": "防雨剂",
+      "unit_price": 26.0,
+      "weight_g": 260,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY019",
+      "product_name": "空调管道清洗剂 500ml",
+      "sub_category": "空调清洗剂",
+      "unit_price": 36.0,
+      "weight_g": 560,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY020",
+      "product_name": "发动机外部清洗剂 500ml",
+      "sub_category": "发动机清洗剂",
+      "unit_price": 32.0,
+      "weight_g": 560,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY021",
+      "product_name": "燃油宝 100ml×6",
+      "sub_category": "燃油宝",
+      "unit_price": 59.0,
+      "weight_g": 700,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY022",
+      "product_name": "积碳清除剂 300ml",
+      "sub_category": "积碳清除剂",
+      "unit_price": 49.0,
+      "weight_g": 360,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY023",
+      "product_name": "车载除味炭包 2kg",
+      "sub_category": "除味炭包",
+      "unit_price": 35.0,
+      "weight_g": 2000,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY024",
+      "product_name": "车载香薰 出风口款",
+      "sub_category": "车载香薰",
+      "unit_price": 29.0,
+      "weight_g": 120,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY025",
+      "product_name": "轮毂清洁刷 长柄",
+      "sub_category": "轮毂刷",
+      "unit_price": 18.0,
+      "weight_g": 180,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY026",
+      "product_name": "四季通用座椅套 5 座",
+      "sub_category": "座椅套",
+      "unit_price": 299.0,
+      "weight_g": 4500,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY027",
+      "product_name": "真皮方向盘套",
+      "sub_category": "方向盘套",
+      "unit_price": 79.0,
+      "weight_g": 650,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY028",
+      "product_name": "全包围脚垫 主驾",
+      "sub_category": "脚垫",
+      "unit_price": 189.0,
+      "weight_g": 2600,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY029",
+      "product_name": "后备箱全包围垫",
+      "sub_category": "后备箱垫",
+      "unit_price": 129.0,
+      "weight_g": 1800,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY030",
+      "product_name": "记忆棉头枕",
+      "sub_category": "头枕",
+      "unit_price": 49.0,
+      "weight_g": 420,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY031",
+      "product_name": "人体工学腰靠",
+      "sub_category": "腰靠",
+      "unit_price": 69.0,
+      "weight_g": 600,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY032",
+      "product_name": "车载颈枕 U 型",
+      "sub_category": "颈枕",
+      "unit_price": 39.0,
+      "weight_g": 300,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY033",
+      "product_name": "前挡风遮阳挡",
+      "sub_category": "遮阳挡",
+      "unit_price": 35.0,
+      "weight_g": 400,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY034",
+      "product_name": "车载垃圾桶 带盖",
+      "sub_category": "车载垃圾桶",
+      "unit_price": 25.0,
+      "weight_g": 320,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY035",
+      "product_name": "后备箱折叠收纳箱",
+      "sub_category": "收纳箱",
+      "unit_price": 59.0,
+      "weight_g": 1200,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY036",
+      "product_name": "座椅缝隙收纳盒",
+      "sub_category": "座椅缝隙收纳",
+      "unit_price": 19.0,
+      "weight_g": 220,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY037",
+      "product_name": "车载隐形挂钩 4 只装",
+      "sub_category": "车载挂钩",
+      "unit_price": 12.0,
+      "weight_g": 80,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY038",
+      "product_name": "车载纸巾盒 遮阳板款",
+      "sub_category": "车载纸巾盒",
+      "unit_price": 22.0,
+      "weight_g": 180,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY039",
+      "product_name": "车载抱枕被 二合一",
+      "sub_category": "车载抱枕被",
+      "unit_price": 69.0,
+      "weight_g": 800,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY040",
+      "product_name": "车载冰箱 12L",
+      "sub_category": "车载冰箱",
+      "unit_price": 399.0,
+      "weight_g": 5200,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY041",
+      "product_name": "车载保温杯 500ml",
+      "sub_category": "车载保温杯",
+      "unit_price": 59.0,
+      "weight_g": 340,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY042",
+      "product_name": "车载电热杯 350ml",
+      "sub_category": "车载电热杯",
+      "unit_price": 99.0,
+      "weight_g": 520,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY043",
+      "product_name": "车载按摩靠垫",
+      "sub_category": "车载按摩靠垫",
+      "unit_price": 199.0,
+      "weight_g": 1500,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY044",
+      "product_name": "车载加湿器 300ml",
+      "sub_category": "车载加湿器",
+      "unit_price": 69.0,
+      "weight_g": 380,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY045",
+      "product_name": "车载空气净化器",
+      "sub_category": "车载空气净化器",
+      "unit_price": 159.0,
+      "weight_g": 700,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY046",
+      "product_name": "车载眼镜架 遮阳板款",
+      "sub_category": "车载眼镜架",
+      "unit_price": 15.0,
+      "weight_g": 90,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY047",
+      "product_name": "车载反向雨伞",
+      "sub_category": "车载雨伞",
+      "unit_price": 45.0,
+      "weight_g": 520,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY048",
+      "product_name": "儿童安全座椅 9 月-12 岁",
+      "sub_category": "儿童安全座椅",
+      "unit_price": 699.0,
+      "weight_g": 7800,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY049",
+      "product_name": "车载宠物防脏垫",
+      "sub_category": "车载宠物垫",
+      "unit_price": 59.0,
+      "weight_g": 900,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY050",
+      "product_name": "手机支架 出风口重力款",
+      "sub_category": "手机支架",
+      "unit_price": 39.0,
+      "weight_g": 350,
+      "heat": 8
+    },
+    {
+      "sku_id": "PHY051",
+      "product_name": "手机支架 磁吸款",
+      "sub_category": "手机支架",
+      "unit_price": 29.0,
+      "weight_g": 180,
+      "heat": 7
+    },
+    {
+      "sku_id": "PHY052",
+      "product_name": "手机支架 仪表台吸附款",
+      "sub_category": "手机支架",
+      "unit_price": 45.0,
+      "weight_g": 420,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY053",
+      "product_name": "车载充电器 65W 双口",
+      "sub_category": "车载充电器",
+      "unit_price": 69.0,
+      "weight_g": 120,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY054",
+      "product_name": "车载充电器 30W 单口",
+      "sub_category": "车载充电器",
+      "unit_price": 39.0,
+      "weight_g": 80,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY055",
+      "product_name": "Type-C 车载数据线 1m",
+      "sub_category": "数据线",
+      "unit_price": 19.0,
+      "weight_g": 60,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY056",
+      "product_name": "无线充电支架 15W",
+      "sub_category": "无线充电支架",
+      "unit_price": 89.0,
+      "weight_g": 380,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY057",
+      "product_name": "行车记录仪 2K 夜视",
+      "sub_category": "行车记录仪",
+      "unit_price": 299.0,
+      "weight_g": 450,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY058",
+      "product_name": "ETC 设备支架",
+      "sub_category": "ETC设备支架",
+      "unit_price": 15.0,
+      "weight_g": 60,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY059",
+      "product_name": "倒车影像摄像头 高清",
+      "sub_category": "倒车影像",
+      "unit_price": 129.0,
+      "weight_g": 300,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY060",
+      "product_name": "车载吸尘器 无线大吸力",
+      "sub_category": "车载吸尘器",
+      "unit_price": 169.0,
+      "weight_g": 1100,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY061",
+      "product_name": "车载充气泵 数显",
+      "sub_category": "车载充气泵",
+      "unit_price": 139.0,
+      "weight_g": 1600,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY062",
+      "product_name": "车载逆变器 300W",
+      "sub_category": "车载逆变器",
+      "unit_price": 159.0,
+      "weight_g": 900,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY063",
+      "product_name": "车载蓝牙接收器 AUX",
+      "sub_category": "蓝牙接收器",
+      "unit_price": 59.0,
+      "weight_g": 80,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY064",
+      "product_name": "车载音响 高音喇叭一对",
+      "sub_category": "车载音响",
+      "unit_price": 129.0,
+      "weight_g": 700,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY065",
+      "product_name": "车载氛围灯 声控",
+      "sub_category": "车载氛围灯",
+      "unit_price": 45.0,
+      "weight_g": 220,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY066",
+      "product_name": "OBD 车载诊断仪",
+      "sub_category": "OBD诊断仪",
+      "unit_price": 199.0,
+      "weight_g": 260,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY067",
+      "product_name": "无线胎压监测 4 轮",
+      "sub_category": "胎压监测",
+      "unit_price": 239.0,
+      "weight_g": 600,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY068",
+      "product_name": "车载应急启动电源",
+      "sub_category": "应急电源",
+      "unit_price": 329.0,
+      "weight_g": 1400,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY069",
+      "product_name": "车载电风扇 12V",
+      "sub_category": "车载电风扇",
+      "unit_price": 49.0,
+      "weight_g": 500,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY070",
+      "product_name": "三角警示牌 反光",
+      "sub_category": "三角警示牌",
+      "unit_price": 19.0,
+      "weight_g": 600,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY071",
+      "product_name": "反光背心 荧光黄",
+      "sub_category": "反光背心",
+      "unit_price": 15.0,
+      "weight_g": 180,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY072",
+      "product_name": "车载灭火器 1kg",
+      "sub_category": "灭火器",
+      "unit_price": 49.0,
+      "weight_g": 1300,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY073",
+      "product_name": "拖车绳 5 吨",
+      "sub_category": "拖车绳",
+      "unit_price": 39.0,
+      "weight_g": 1400,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY074",
+      "product_name": "搭电线 400A",
+      "sub_category": "搭电线",
+      "unit_price": 59.0,
+      "weight_g": 1500,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY075",
+      "product_name": "补胎液 450ml",
+      "sub_category": "补胎液",
+      "unit_price": 29.0,
+      "weight_g": 520,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY076",
+      "product_name": "数显胎压计",
+      "sub_category": "胎压计",
+      "unit_price": 35.0,
+      "weight_g": 150,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY077",
+      "product_name": "多功能破窗锤",
+      "sub_category": "破窗锤",
+      "unit_price": 25.0,
+      "weight_g": 180,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY078",
+      "product_name": "车载急救包",
+      "sub_category": "急救包",
+      "unit_price": 45.0,
+      "weight_g": 600,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY079",
+      "product_name": "轮胎防滑链 一对",
+      "sub_category": "防滑链",
+      "unit_price": 89.0,
+      "weight_g": 2600,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY080",
+      "product_name": "剪式千斤顶 2 吨",
+      "sub_category": "千斤顶",
+      "unit_price": 99.0,
+      "weight_g": 2800,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY081",
+      "product_name": "车载工具箱 46 件",
+      "sub_category": "工具箱",
+      "unit_price": 129.0,
+      "weight_g": 3200,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY082",
+      "product_name": "拖车钩 通用款",
+      "sub_category": "拖车钩",
+      "unit_price": 45.0,
+      "weight_g": 900,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY083",
+      "product_name": "车用保险丝套装",
+      "sub_category": "保险丝套装",
+      "unit_price": 19.0,
+      "weight_g": 120,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY084",
+      "product_name": "临时停车号码牌",
+      "sub_category": "停车号码牌",
+      "unit_price": 12.0,
+      "weight_g": 90,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY085",
+      "product_name": "轮胎 205/55 R16",
+      "sub_category": "轮胎",
+      "unit_price": 399.0,
+      "weight_g": 9000,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY086",
+      "product_name": "备胎罩 通用",
+      "sub_category": "备胎罩",
+      "unit_price": 39.0,
+      "weight_g": 600,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY087",
+      "product_name": "轮毂盖 4 只装",
+      "sub_category": "轮毂盖",
+      "unit_price": 79.0,
+      "weight_g": 1200,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY088",
+      "product_name": "铝合金气门嘴 4 只",
+      "sub_category": "气门嘴",
+      "unit_price": 15.0,
+      "weight_g": 60,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY089",
+      "product_name": "轮毂螺栓 20 只装",
+      "sub_category": "轮毂螺栓",
+      "unit_price": 59.0,
+      "weight_g": 800,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY090",
+      "product_name": "轮胎平衡块 套装",
+      "sub_category": "平衡块",
+      "unit_price": 25.0,
+      "weight_g": 300,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY091",
+      "product_name": "真空胎补胎工具套装",
+      "sub_category": "轮胎修补工具",
+      "unit_price": 45.0,
+      "weight_g": 600,
+      "heat": 2
+    },
+    {
+      "sku_id": "PHY092",
+      "product_name": "轮毂清洁刷 软毛",
+      "sub_category": "轮毂刷",
+      "unit_price": 19.0,
+      "weight_g": 150,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY093",
+      "product_name": "轮胎防滑垫 4 片",
+      "sub_category": "轮胎防滑垫",
+      "unit_price": 35.0,
+      "weight_g": 700,
+      "heat": 1
+    },
+    {
+      "sku_id": "PHY094",
+      "product_name": "全合成机油 5W-30 4L",
+      "sub_category": "机油",
+      "unit_price": 168.0,
+      "weight_g": 4000,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY095",
+      "product_name": "全合成机油 0W-40 4L",
+      "sub_category": "机油",
+      "unit_price": 198.0,
+      "weight_g": 4000,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY096",
+      "product_name": "机油滤芯 通用款",
+      "sub_category": "机油滤芯",
+      "unit_price": 29.0,
+      "weight_g": 300,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY097",
+      "product_name": "空气滤芯 通用款",
+      "sub_category": "空气滤芯",
+      "unit_price": 39.0,
+      "weight_g": 400,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY098",
+      "product_name": "空调滤芯 活性炭",
+      "sub_category": "空调滤芯",
+      "unit_price": 45.0,
+      "weight_g": 350,
+      "heat": 5
+    },
+    {
+      "sku_id": "PHY099",
+      "product_name": "汽油滤芯 通用款",
+      "sub_category": "汽油滤芯",
+      "unit_price": 49.0,
+      "weight_g": 380,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY100",
+      "product_name": "刹车油 DOT4 1L",
+      "sub_category": "刹车油",
+      "unit_price": 45.0,
+      "weight_g": 1100,
+      "heat": 3
+    },
+    {
+      "sku_id": "PHY101",
+      "product_name": "防冻液 -35℃ 4L",
+      "sub_category": "防冻液",
+      "unit_price": 59.0,
+      "weight_g": 4300,
+      "heat": 4
+    },
+    {
+      "sku_id": "PHY102",
+      "product_name": "无骨雨刮器 一对",
+      "sub_category": "雨刮器",
+      "unit_price": 49.0,
+      "weight_g": 500,
+      "heat": 6
+    },
+    {
+      "sku_id": "PHY103",
+      "product_name": "铱金火花塞 4 只",
+      "sub_category": "火花塞",
+      "unit_price": 129.0,
+      "weight_g": 300,
+      "heat": 2
+    }
+  ]
 }

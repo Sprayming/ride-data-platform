@@ -49,6 +49,21 @@ def classify(product_name: str | None) -> dict:
     picked = best or data["default"]
     category = picked["category"]
     meta = data["categories"].get(category, {})
+    if best is None:
+        # 规则没命中时，按实物 SKU 清单做名称包含匹配（新品名也能落地成实物）
+        hit = None
+        for sku in physical_skus():
+            if sku["product_name"] and sku["product_name"] in name:
+                if hit is None or len(sku["product_name"]) > len(hit["product_name"]):
+                    hit = sku
+        if hit is not None:
+            return {
+                "category": "physical",
+                "sub_category": hit["sub_category"],
+                "need_logistics": 1,
+                "unit_price": hit["unit_price"],
+                "weight_g": hit["weight_g"],
+            }
     return {
         "category": category,
         "sub_category": picked.get("sub_category") or meta.get("name") or "其他",
@@ -59,8 +74,21 @@ def classify(product_name: str | None) -> dict:
 
 
 def physical_skus() -> list[dict]:
-    """实物 SKU 清单，供造数与商品维表使用。"""
+    """实物 SKU 清单（103 个），供造数与商品维表使用。"""
     data = load_catalog()
+    if data.get("physical_skus"):
+        return [
+            {
+                "sku_id": item["sku_id"],
+                "product_name": item["product_name"],
+                "sub_category": item["sub_category"],
+                "unit_price": float(item.get("unit_price") or 0),
+                "weight_g": float(item.get("weight_g") or 0),
+                "heat": int(item.get("heat") or 1),
+            }
+            for item in data["physical_skus"]
+        ]
+    # 兼容只有规则文件的旧配置
     out: list[dict] = []
     seen: set[str] = set()
     for rule in data["rules"]:
@@ -72,9 +100,12 @@ def physical_skus() -> list[dict]:
         seen.add(sub)
         out.append(
             {
+                "sku_id": f"PHY{len(out) + 1:03d}",
+                "product_name": sub,
                 "sub_category": sub,
                 "unit_price": float(rule.get("unit_price") or 0),
                 "weight_g": float(rule.get("weight_g") or 0),
+                "heat": 1,
             }
         )
     return out
