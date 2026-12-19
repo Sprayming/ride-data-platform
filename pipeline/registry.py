@@ -42,7 +42,7 @@ GROUP_EXPR = {
     "tsh_level": "t.tsh_level",
     "buyer_level": "t.buyer_level",
     "coupon_type": "t.coupon_type",
-    # 商品品类与运费区（司机商城）
+    # 商品品类与运费区（商城）
     "category": "t.category",
     "sub_category": "t.sub_category",
     "freight_zone": "t.freight_zone",
