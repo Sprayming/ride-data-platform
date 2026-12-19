@@ -11,6 +11,10 @@ Agent：
 - POST /agent/chat          自然语言取数/运维问答（只读工具 + trace）
 - GET  /agent/quality-brief 质量值班巡检：简报 + 异常归因 + 处置建议
 
+商城（路由在 api/mall.py，前端静态页在 mall/）：
+- GET  /api/mall/config|products|freight|orders/{id}
+- POST /api/mall/orders|chat
+
 启动：
     uvicorn api.main:app --host 127.0.0.1 --port 8090
 文档：
@@ -29,10 +33,14 @@ from typing import Literal
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from api.mall import router as mall_router
 from pipeline import etl_ods, registry
 from pipeline.db import connect, now, record_run
+
+ROOT = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="电商数据中台 · 指标服务", version="1.0.0")
 
@@ -619,3 +627,12 @@ def agent_quality_brief(
     report = inspect_quality(dt=dt, use_llm=use_llm)
     report["report_path"] = str(write_html(report))
     return report
+
+
+# ===========================================================================
+# 司机商城：API 挂在 /api/mall 前缀，静态页挂 /mall
+# mount 必须放在所有路由注册之后，否则会截住同前缀的 API 请求。
+# ===========================================================================
+
+app.include_router(mall_router)
+app.mount("/mall", StaticFiles(directory=ROOT / "mall", html=True), name="mall")

@@ -141,6 +141,34 @@ python -m agent.run "最近数据质量怎么样"          # CLI 取数/运维�
 
 `/agent/quality-brief` 会落一份 HTML 报告到 `dashboard/reports/quality_brief_*.html`，包含异常归因与处置建议。
 
+## 商城前端
+
+「驰行商城」是数据中台的演示前台：虚拟权益（免佣卡 / 飞涨卡 / 周卡 / 月卡）与 103 个实物 SKU 同屏售卖，运费按下单省份实时试算，售后问题直接转给 `../ecom-after-sale-agent` 的客服 Agent。
+
+```bash
+# 1. 先启动售后客服 Agent（另一个项目，默认监听 8000）
+cd ../ecom-after-sale-agent && ./start-mac.sh
+
+# 2. 再启动指标服务，商城挂在同一进程
+uvicorn api.main:app --host 127.0.0.1 --port 8090
+# 商城页 http://127.0.0.1:8090/mall   接口文档 http://127.0.0.1:8090/docs
+```
+
+客服地址默认 `http://127.0.0.1:8000`，可用 `MALL_AGENT_BASE` 覆盖。**Agent 未启动不影响逛店下单**，只是右下角「在线客服」会提示客服暂不可用（`/api/mall/chat` 返回 503 与友好文案）。
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/mall/config` | 品牌配置、包邮省 / 偏远省、运费费率摘要、SKU 数、省份列表、客服是否可用 |
+| `GET /api/mall/products?category=&q=&limit=60` | 商品列表：`category` 支持 `all`/`virtual`/`physical`/六大类名/子类名，实物按累计销量降序 |
+| `GET /api/mall/freight?province=&weight_g=&qty=1` | 运费试算，返回运费区 `zone` 与运费 `fee` |
+| `POST /api/mall/orders` | 下单：价格与重量以服务端 `dim_product` 为准，只收实物 SKU（权益卡返回 400） |
+| `GET /api/mall/orders/{order_id}` | 查单 |
+| `POST /api/mall/chat` | 转发买家问题到售后 Agent，服务端补 `runtime_role=buyer` 等运行时字段 |
+
+- 前端是 `mall/` 下的静态三件套（`index.html` / `styles.css` / `app.js`），零构建、无外部 CDN，离线可用。
+- 订单落 `data/mall_orders.json`（`data/` 已被忽略），不写入 ODS：商城前端是演示入口，不参与中台指标口径。
+- 运费按「收货省份 + 购物车总重」计算：江浙沪包邮、偏远地区首重 18 元续重 8 元/kg，规则改 `conf/freight_rule.json` 即生效。
+
 ## MySQL 部署
 
 项目主库为 MySQL 8.4，SQLite 作为零依赖回退：
@@ -212,7 +240,10 @@ ecom-data-platform/
 │   ├── registry.py        # 指标注册表读写与校验
 │   └── scheduler.py       # 最小 DAG 调度 + 血缘登记
 ├── conf/metrics.json      # 32 个指标定义
-├── api/main.py            # 指标服务（FastAPI）
+├── api/
+│   ├── main.py            # 指标服务（FastAPI）
+│   └── mall.py            # 司机商城接口（商品 / 运费 / 下单 / 客服转发）
+├── mall/                  # 商城静态前端（index.html / styles.css / app.js，零依赖）
 ├── agent/                 # 取数/运维 Agent 与质量巡检
 ├── dashboard/             # 零依赖看板生成器
 ├── datagen/               # 合成数据生成器（含脏数据注入）

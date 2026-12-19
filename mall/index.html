@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驰行商城 · 司机专享 · 权益卡与汽车周边</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">驰</div>
+      <div class="brand-text">
+        <h1>驰行商城</h1>
+        <p>司机专享 · 权益卡与汽车周边</p>
+      </div>
+    </div>
+    <div class="search">
+      <input id="search-input" type="search" placeholder="搜索商品，如 玻璃水 / 手机支架" autocomplete="off">
+    </div>
+    <button id="cart-btn" class="cart-btn" type="button">
+      购物车
+      <span id="cart-badge" class="badge hidden">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div class="hero-copy">
+      <h2>司机的车，司机自己配</h2>
+      <p>权益卡在线即买即用；汽车周边从仓库直发，江浙沪包邮、偏远地区加价，运费下单前就能算清。</p>
+    </div>
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-value" id="stat-sku">107</span>
+        <span class="stat-label">在售 SKU（权益 4 + 实物 103）</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">包邮</span>
+        <span class="stat-label">江浙沪（上海 / 江苏 / 浙江）</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">不可退</span>
+        <span class="stat-label">权益卡核销后不支持退款</span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="chips" id="chips">
+    <button class="chip active" type="button" data-category="all">全部</button>
+    <button class="chip" type="button" data-category="虚拟权益">虚拟权益</button>
+    <button class="chip" type="button" data-category="清洁养护">清洁养护</button>
+    <button class="chip" type="button" data-category="车内用品">车内用品</button>
+    <button class="chip" type="button" data-category="电子电器">电子电器</button>
+    <button class="chip" type="button" data-category="安全应急">安全应急</button>
+    <button class="chip" type="button" data-category="轮胎轮毂">轮胎轮毂</button>
+    <button class="chip" type="button" data-category="维修保养">维修保养</button>
+  </nav>
+
+  <section class="grid-wrap">
+    <div class="grid-head">
+      <h3 id="list-title">全部商品</h3>
+      <span class="muted" id="list-count"></span>
+    </div>
+    <div class="product-grid" id="product-grid"></div>
+    <p class="empty hidden" id="empty-tip">没有匹配的商品，换个关键词或品类试试。</p>
+  </section>
+</main>
+
+<div class="mask hidden" id="mask"></div>
+
+<aside class="drawer" id="detail-drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h3>商品详情</h3>
+    <button class="icon-btn" type="button" data-close="detail">关闭</button>
+  </div>
+  <div class="drawer-body" id="detail-body">
+    <p class="muted">加载中…</p>
+  </div>
+</aside>
+
+<aside class="drawer drawer-wide" id="cart-drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h3>购物车</h3>
+    <button class="icon-btn" type="button" data-close="cart">关闭</button>
+  </div>
+  <div class="drawer-body">
+    <div id="cart-items" class="cart-items"></div>
+    <p class="empty hidden" id="cart-empty">购物车还是空的，去挑一件汽车周边吧。</p>
+
+    <div class="cart-totals" id="cart-totals">
+      <div class="total-row"><span>商品合计</span><span id="cart-goods">¥0</span></div>
+      <div class="total-row">
+        <span>运费<em id="cart-freight-zone"></em></span>
+        <span id="cart-freight">¥0</span>
+      </div>
+      <div class="total-row total-final"><span>应付</span><span id="cart-payable">¥0</span></div>
+      <p class="muted small" id="cart-weight"></p>
+    </div>
+
+    <form id="order-form" class="order-form">
+      <label>收货省份
+        <select id="cart-province"></select>
+      </label>
+      <label>收货城市
+        <input id="cart-city" type="text" placeholder="如 杭州市" autocomplete="off">
+      </label>
+      <label>收货人
+        <input id="cart-buyer" type="text" placeholder="请输入收货人姓名" autocomplete="off">
+      </label>
+      <label>手机号
+        <input id="cart-phone" type="tel" inputmode="numeric" placeholder="请输入 11 位手机号" autocomplete="off">
+      </label>
+      <button id="submit-order" class="primary-btn" type="submit">提交订单</button>
+      <p class="muted small">权益卡请在城市端购买；实物商品七天无理由，退款只退商品金额，运费不退。</p>
+    </form>
+
+    <div class="order-success hidden" id="order-success">
+      <h4>下单成功</h4>
+      <div class="total-row"><span>订单号</span><span id="order-id"></span></div>
+      <div class="total-row"><span>状态</span><span id="order-status"></span></div>
+      <div class="total-row"><span>运费</span><span id="order-freight"></span></div>
+      <div class="total-row total-final"><span>应付</span><span id="order-payable"></span></div>
+      <button class="ghost-btn" type="button" id="order-support">联系客服</button>
+      <button class="link-btn" type="button" id="order-again">继续逛</button>
+    </div>
+  </div>
+</aside>
+
+<button class="chat-fab" id="chat-fab" type="button">
+  在线客服
+  <span class="chat-dot hidden" id="chat-dot"></span>
+</button>
+
+<section class="chat-panel hidden" id="chat-panel">
+  <div class="chat-head">
+    <div>
+      <h4>售后客服</h4>
+      <p class="muted small" id="chat-status">正在检查客服状态…</p>
+    </div>
+    <button class="icon-btn" type="button" id="chat-close">关闭</button>
+  </div>
+  <div class="chat-quick" id="chat-quick">
+    <button type="button">权益卡核销了能退吗</button>
+    <button type="button">玻璃水运费怎么算</button>
+    <button type="button">我买的周卡怎么退款</button>
+  </div>
+  <div class="chat-messages" id="chat-messages">
+    <div class="msg msg-agent">
+      <div class="bubble">你好，我是驰行商城售后客服。权益卡退款、运费规则、订单进度都可以问我。</div>
+    </div>
+  </div>
+  <form class="chat-form" id="chat-form">
+    <input id="chat-input" type="text" placeholder="说说遇到的问题…" autocomplete="off">
+    <button type="submit" class="primary-btn chat-send">发送</button>
+  </form>
+</section>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
